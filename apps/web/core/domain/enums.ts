@@ -79,6 +79,18 @@ export const VOLUNTEER_APPLICATION_TRANSITIONS: Record<string, string[]> = {
   declined: [],
 };
 
+export const CAMPAIGN_STATUS = z.enum(["draft", "in_review", "approved", "active", "completed", "archived"]);
+export type CampaignStatus = z.infer<typeof CAMPAIGN_STATUS>;
+
+export const CAMPAIGN_TRANSITIONS: Record<CampaignStatus, CampaignStatus[]> = {
+  draft: ["in_review"],
+  in_review: ["approved", "draft"],
+  approved: ["active", "draft"],
+  active: ["completed", "archived"],
+  completed: ["archived"],
+  archived: [],
+};
+
 export function canTransition(
   machine: Record<string, string[]>,
   from: string,

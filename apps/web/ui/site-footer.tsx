@@ -17,7 +17,9 @@ export function SiteFooter() {
           </div>
           <nav aria-label="Footer — site">
             <h3>Explore</h3>
+            <Link href="/programmes">Programmes</Link>
             <Link href="/projects">Projects</Link>
+            <Link href="/campaigns">Campaigns</Link>
             <Link href="/events">Events</Link>
             <Link href="/knowledge">Knowledge centre</Link>
             <Link href="/impact">Impact</Link>

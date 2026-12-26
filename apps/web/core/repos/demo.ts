@@ -82,6 +82,32 @@ export interface PublicEvent {
   status: "published" | "completed";
 }
 
+export interface PublicCampaign {
+  id: string;
+  code: string;
+  slug: string;
+  title: string;
+  titleHi: string;
+  missionArea: "climate" | "child_rights";
+  summary: string;
+  summaryHi: string;
+  stateName: string;
+  startsOn: string;
+  endsOn: string | null;
+  status: "active" | "completed";
+  progress: { done: number; target: number; unit: string };
+}
+
+export interface PublicProgramme {
+  id: string;
+  slug: string;
+  name: string;
+  nameHi: string;
+  missionArea: "climate" | "child_rights";
+  summary: string;
+  projectCount: number;
+}
+
 export interface ImpactMetric {
   key: string;
   missionArea: "climate" | "child_rights";
@@ -131,9 +157,30 @@ export interface IEnquiriesRepo {
   listAll(): Promise<EnquiryRecord[]>;
 }
 
+export interface EventRegistrationRecord {
+  id: string;
+  eventId: string;
+  eventSlug: string;
+  userId: string;
+  registeredAt: string;
+}
+
+export interface IEventRegistrationsRepo {
+  /**
+   * Register a user for an event. Capacity and duplicate checks are enforced here
+   * (FR-EVT-002/003) so every transport layer inherits them.
+   */
+  register(userId: string, event: PublicEvent): Promise<
+    { ok: true; registration: EventRegistrationRecord } | { ok: false; reason: "duplicate" | "full" }
+  >;
+  listForUser(userId: string): Promise<EventRegistrationRecord[]>;
+}
+
 export interface IContentRepo {
   listPublishedProjects(): Promise<PublicProject[]>;
   listUpcomingEvents(now?: Date): Promise<PublicEvent[]>;
+  listCampaigns(): Promise<PublicCampaign[]>;
+  listProgrammes(): Promise<PublicProgramme[]>;
   impactMetrics(): Promise<ImpactMetric[]>;
   knowledgeArticles(): Promise<KnowledgeArticle[]>;
   helpContacts(): Promise<HelpContact[]>;
@@ -228,6 +275,29 @@ class EnquiriesDemo implements IEnquiriesRepo {
     return row;
   }
   async listAll() { return [...this.rows]; }
+}
+
+class EventRegistrationsDemo implements IEventRegistrationsRepo {
+  private rows: EventRegistrationRecord[] = [];
+  async register(userId: string, event: PublicEvent) {
+    const duplicate = this.rows.some((r) => r.eventId === event.id && r.userId === userId);
+    if (duplicate) return { ok: false as const, reason: "duplicate" as const };
+    if (event.capacity !== null && this.rows.filter((r) => r.eventId === event.id).length >= event.capacity) {
+      return { ok: false as const, reason: "full" as const };
+    }
+    const registration: EventRegistrationRecord = {
+      id: randomUUID(),
+      eventId: event.id,
+      eventSlug: event.slug,
+      userId,
+      registeredAt: nowIso(),
+    };
+    this.rows.push(registration);
+    return { ok: true as const, registration };
+  }
+  async listForUser(userId: string) {
+    return this.rows.filter((r) => r.userId === userId).map((r) => ({ ...r }));
+  }
 }
 
 /* ── Seeded public content (demo data — replace via Postgres repos in staging) ── */
@@ -330,6 +400,49 @@ const HELP_CONTACTS: HelpContact[] = [
   },
 ];
 
+/** Campaigns (blueprint §4.5): public-facing initiatives with measurable targets. */
+const DEMO_CAMPAIGNS: PublicCampaign[] = [
+  {
+    id: "cp1", code: "CAMP-2026-011", slug: "green-india-10000-trees",
+    title: "Green India — 10,000 Trees", titleHi: "हरित भारत — 10,000 पेड़",
+    missionArea: "climate",
+    summary: "Community plantation across Delhi–NCR and Rajasthan with survival checks at fixed intervals.",
+    summaryHi: "दिल्ली–NCR और राजस्थान में सामुदायिक वृक्षारोपण, निश्चित अंतराल पर जीवित दर जाँच सहित।",
+    stateName: "Delhi · Rajasthan", startsOn: "2026-06-05", endsOn: "2027-06-30", status: "active",
+    progress: { done: 1840, target: 10000, unit: "saplings" },
+  },
+  {
+    id: "cp2", code: "CAMP-2026-023", slug: "every-child-deserves-education",
+    title: "Every Child Deserves Education", titleHi: "हर बच्चा शिक्षा का हकदार है",
+    missionArea: "child_rights",
+    summary: "Enrolment-support and awareness sessions with schools and parents across three states.",
+    summaryHi: "तीन राज्यों में विद्यालयों और माता-पिता के साथ नामांकन-सहायता और जागरूकता सत्र।",
+    stateName: "Rajasthan · Uttar Pradesh · Karnataka", startsOn: "2026-09-01", endsOn: "2027-03-31", status: "active",
+    progress: { done: 950, target: 2000, unit: "children reached" },
+  },
+];
+
+const DEMO_PROGRAMMES: PublicProgramme[] = [
+  {
+    id: "pr1", slug: "green-schools", name: "Green Schools Programme", nameHi: "हरित विद्यालय कार्यक्रम",
+    missionArea: "climate",
+    summary: "Eco-clubs, plantation and waste-segregation practice in government schools.",
+    projectCount: 12,
+  },
+  {
+    id: "pr2", slug: "clean-communities", name: "Clean Communities Initiative", nameHi: "स्वच्छ समुदाय पहल",
+    missionArea: "climate",
+    summary: "Neighbourhood clean-up drives with waste weighed and routed to authorised recyclers.",
+    projectCount: 9,
+  },
+  {
+    id: "pr3", slug: "know-your-rights", name: "Know Your Rights Programme", nameHi: "अपने अधिकार जानें कार्यक्रम",
+    missionArea: "child_rights",
+    summary: "Rights-awareness sessions in schools and communities with NCPCR-aligned material.",
+    projectCount: 7,
+  },
+];
+
 class ContentDemo implements IContentRepo {
   async listPublishedProjects() {
     return DEMO_PROJECTS.filter((p) => ["published", "active", "completed"].includes(p.status));
@@ -337,6 +450,10 @@ class ContentDemo implements IContentRepo {
   async listUpcomingEvents(now = new Date()) {
     return DEMO_EVENTS.filter((e) => new Date(e.startsAt) > now && e.status === "published");
   }
+  async listCampaigns() {
+    return DEMO_CAMPAIGNS.filter((c) => ["active", "completed"].includes(c.status));
+  }
+  async listProgrammes() { return DEMO_PROGRAMMES; }
   async impactMetrics() { return DEMO_IMPACT; }
   async knowledgeArticles() { return DEMO_KNOWLEDGE; }
   async helpContacts() { return HELP_CONTACTS; }
@@ -348,6 +465,7 @@ export interface Repos {
   volunteerApplications: IVolunteerApplicationsRepo;
   concerns: IConcernsRepo;
   enquiries: IEnquiriesRepo;
+  eventRegistrations: IEventRegistrationsRepo;
   content: IContentRepo;
 }
 
@@ -372,6 +490,7 @@ export function createRepos(): Repos {
     volunteerApplications: new VolunteerApplicationsDemo(),
     concerns: new ConcernsDemo(),
     enquiries: new EnquiriesDemo(),
+    eventRegistrations: new EventRegistrationsDemo(),
     content: new ContentDemo(),
   };
 }

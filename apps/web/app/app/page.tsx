@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { requireStaff, extractToken } from "@core/auth/session";
+import { requireStaff } from "@core/auth/session";
 import { can } from "@core/auth/permissions";
 import { repos } from "@core/repos/demo";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 
@@ -9,12 +10,8 @@ export const metadata: Metadata = { title: "Workspace" };
 export const dynamic = "force-dynamic";
 
 /** Authenticated workspace (role-aware) — deep links re-authorised server-side (docs/16 §1). */
-export default async function WorkspacePage({
-  cookies,
-}: {
-  cookies: Promise<{ get: (name: string) => { value?: string } | undefined }>;
-}) {
-  const jar = await cookies;
+export default async function WorkspacePage() {
+  const jar = await cookies();
   const token = jar.get("maiterya_session")?.value;
   const user = token ? await requireStaff(new Request("http://local", { headers: { cookie: `maiterya_session=${token}` } })) : null;
   if (!user) redirect("/login");

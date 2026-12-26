@@ -1,5 +1,6 @@
 import { requireStaff } from "@core/auth/session";
 import { can } from "@core/auth/permissions";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 
@@ -7,12 +8,8 @@ export const metadata: Metadata = { title: "Admin — Volunteer Review Queue" };
 export const dynamic = "force-dynamic";
 
 /** Review queue with server-side action buttons (FR-VOL-002): approve / decline / request info. */
-export default async function VolunteerReviewPage({
-  cookies,
-}: {
-  cookies: Promise<{ get: (name: string) => { value?: string } | undefined }>;
-}) {
-  const jar = await cookies;
+export default async function VolunteerReviewPage() {
+  const jar = await cookies();
   const token = jar.get("maiterya_session")?.value;
   const req = new Request("http://local", {
     headers: token ? { cookie: `maiterya_session=${token}` } : {},

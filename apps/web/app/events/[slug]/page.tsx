@@ -1,6 +1,7 @@
 import { repos } from "@core/repos/demo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { EventRegisterButton } from "@ui/event-register-button";
 import type { Metadata } from "next";
 
 export const dynamic = "force-dynamic";
@@ -24,17 +25,18 @@ export default async function EventDetailPage({
         <p>
           {new Date(event.startsAt).toLocaleString("en-IN", { dateStyle: "full", timeStyle: "short" })}
         </p>
-        {event.capacity ? <p>Capacity: {event.capacity}</p> : null}
+        {event.capacity ? <p>Capacity: {event.capacity} (enforced server-side)</p> : null}
 
         <h2>Registration</h2>
         <p>
-          Registration requires an account so we can confirm your place and notify you of changes
-          (capacity is enforced server-side; duplicates are blocked).
+          Registration requires an account so we can confirm your place and notify you of changes.
+          Capacity is enforced server-side and duplicates are blocked.
         </p>
-        <div className="hero-ctas">
-          <Link href="/login" className="btn btn-primary">Login to register</Link>
-          <Link href="/register" className="btn btn-secondary">Create an account</Link>
-        </div>
+        <EventRegisterButton slug={event.slug} />
+        <p className="text-small">
+          No account yet? <Link href="/get-involved/volunteer" className="text-link">Apply to volunteer</Link> —
+          accounts follow approval.
+        </p>
       </div>
     </article>
   );

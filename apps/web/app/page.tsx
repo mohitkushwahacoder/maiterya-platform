@@ -11,10 +11,11 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic"; // demo repos are per-process
 
 export default async function HomePage() {
-  const [projects, events, impact] = await Promise.all([
+  const [projects, events, impact, campaigns] = await Promise.all([
     repos().content.listPublishedProjects(),
     repos().content.listUpcomingEvents(),
     repos().content.impactMetrics(),
+    repos().content.listCampaigns(),
   ]);
 
   return (
@@ -99,6 +100,50 @@ export default async function HomePage() {
               </li>
             ))}
           </ul>
+        </div>
+      </section>
+
+      <section className="section" aria-labelledby="campaigns-title">
+        <div className="container">
+          <div className="section-head">
+            <h2 id="campaigns-title">Active campaigns</h2>
+            <p>Time-bound initiatives with real targets — progress from approved field records only.</p>
+          </div>
+          <ul className="card-list">
+            {campaigns.map((c) => {
+              const pct = Math.min(100, Math.round((c.progress.done / c.progress.target) * 100));
+              return (
+                <li key={c.id} className="card project-card">
+                  <div className="project-meta">
+                    <span className={`chip ${c.missionArea === "climate" ? "chip-climate" : "chip-child-rights"}`}>
+                      {c.code}
+                    </span>
+                    <span className="project-place">{c.stateName} · until {c.endsOn ?? "ongoing"}</span>
+                  </div>
+                  <h3>{c.title}</h3>
+                  <p>{c.summary}</p>
+                  <div
+                    className="progress"
+                    role="progressbar"
+                    aria-valuenow={pct}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-label={`${c.title} progress`}
+                  >
+                    <div className="progress-bar" style={{ width: `${pct}%` }} />
+                  </div>
+                  <p className="progress-meta">
+                    {c.progress.done.toLocaleString("en-IN")} / {c.progress.target.toLocaleString("en-IN")} {c.progress.unit}
+                  </p>
+                  <Link href={`/campaigns/${c.slug}`} className="text-link">Campaign details →</Link>
+                </li>
+              );
+            })}
+          </ul>
+          <p className="mt-4">
+            <Link href="/campaigns" className="text-link">All campaigns →</Link> ·{" "}
+            <Link href="/programmes" className="text-link">Our programmes →</Link>
+          </p>
         </div>
       </section>
 

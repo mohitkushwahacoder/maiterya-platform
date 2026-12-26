@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   PROJECT_TRANSITIONS, CONTENT_TRANSITIONS, FIELD_REPORT_TRANSITIONS,
-  VOLUNTEER_APPLICATION_TRANSITIONS, canTransition,
+  VOLUNTEER_APPLICATION_TRANSITIONS, CAMPAIGN_TRANSITIONS, canTransition,
 } from "./enums";
 
 describe("status machines (docs/11 §4 — enums are the single source of truth)", () => {
@@ -46,5 +46,14 @@ describe("status machines (docs/11 §4 — enums are the single source of truth)
     expect(canTransition(VOLUNTEER_APPLICATION_TRANSITIONS, "under_review", "info_requested")).toBe(true);
     expect(canTransition(VOLUNTEER_APPLICATION_TRANSITIONS, "info_requested", "under_review")).toBe(true);
     expect(canTransition(VOLUNTEER_APPLICATION_TRANSITIONS, "submitted", "approved")).toBe(false);
+  });
+
+  it("campaign: review chain before activation, archived is terminal", () => {
+    expect(canTransition(CAMPAIGN_TRANSITIONS, "draft", "active")).toBe(false);
+    expect(canTransition(CAMPAIGN_TRANSITIONS, "approved", "active")).toBe(true);
+    expect(canTransition(CAMPAIGN_TRANSITIONS, "active", "completed")).toBe(true);
+    expect(canTransition(CAMPAIGN_TRANSITIONS, "completed", "archived")).toBe(true);
+    expect(canTransition(CAMPAIGN_TRANSITIONS, "archived", "draft")).toBe(false);
+    expect(CAMPAIGN_TRANSITIONS.archived).toEqual([]);
   });
 });

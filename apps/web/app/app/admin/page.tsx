@@ -1,6 +1,7 @@
 import { requireStaff } from "@core/auth/session";
 import { can } from "@core/auth/permissions";
 import { repos } from "@core/repos/demo";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 
@@ -8,12 +9,8 @@ export const metadata: Metadata = { title: "Admin — Dashboard" };
 export const dynamic = "force-dynamic";
 
 /** Admin console home (docs/16 §2): role-aware widget grid, counts only — no personal data on tiles. */
-export default async function AdminDashboardPage({
-  cookies,
-}: {
-  cookies: Promise<{ get: (name: string) => { value?: string } | undefined }>;
-}) {
-  const jar = await cookies;
+export default async function AdminDashboardPage() {
+  const jar = await cookies();
   const token = jar.get("maiterya_session")?.value;
   const req = new Request("http://local", {
     headers: token ? { cookie: `maiterya_session=${token}` } : {},

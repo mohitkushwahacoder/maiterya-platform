@@ -19,8 +19,13 @@ const nextConfig: NextConfig = {
     ];
   },
   async redirects() {
-    // old-style locale links -> canonical no-prefix English routes
-    return [];
+    // blueprint §2.3 route aliases -> canonical routes
+    return [
+      { source: "/climate/projects", destination: "/projects?mission=climate", permanent: true },
+      { source: "/climate/report", destination: "/concerns", permanent: true },
+      { source: "/our-work", destination: "/programmes", permanent: true },
+      { source: "/volunteer", destination: "/get-involved/volunteer", permanent: true },
+    ];
   },
 };
 
