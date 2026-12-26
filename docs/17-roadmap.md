@@ -1,0 +1,91 @@
+# 17 — Phased Development Roadmap (MVP → Phase 2 → Future)
+
+**Project:** MAITERYA Web Platform
+**Document status:** Draft for review — v1.0
+**Date:** 2026-12-26
+**Related:** `02-prd.md` §4 (phase summary), `14-legal-compliance-checklist.md` (gates), `19-risks-open-questions.md`
+
+---
+
+## 1. Sequencing principles
+
+1. **Foundation before features:** identity, permissions, geography, CMS and audit are prerequisites for everything else — they ship first.
+2. **Legal gates pace the finance track:** donation machinery is built but dormant until L-1 clears (`14`).
+3. **Impact verification ships with operations** (R3), not as a later bolt-on — because field reports and verification are one workflow.
+4. **Every release is shippable and useful** — no "big-bang" reveal; even R1 (foundation) already runs the public site with CMS content.
+5. **Safeguarding controls ship in R1–R2** (policy records, authorisation gates) even though volunteer/child-facing features are exercised later.
+
+## 2. Release plan
+
+### R1 — Foundation (target: weeks 1–8)
+
+| Track | Deliverables |
+|---|---|
+| Repo & infra | Monorepo skeleton (`10` §8), CI gates (type/lint/test/axe/i18n/360px), managed hosting envs (staging/prod), secret store |
+| Data | Postgres + Drizzle; migrations framework; seed: states/districts, roles, statuses, indicator starter set, super_admin bootstrap |
+| Identity | Registration/verification, login + rate limits, sessions, MFA (TOTP), user/role admin, audit log live |
+| Platform | Authorisation engine `can()`; middleware (headers, rate limits, request-ID); feature flags; jobs queue |
+| Public shell | Next.js app shell, header/nav/footer, language switcher (EN/HI chrome complete), design tokens + primitives, home/about/contact/privacy/terms |
+| CMS | Content model + bilingual units, media library (private storage, consent tagging), draft→review→publish, sitemap/SEO |
+
+**Exit criteria:** super_admin can create staff, publish a bilingual article with media; CI green; audit trail queryable.
+
+### R2 — Core NGO programmes (weeks 9–16)
+
+| Track | Deliverables |
+|---|---|
+| Programmes | Programme/project/campaign/event entities + lifecycles + audit |
+| Public programme pages | /our-work, /climate, /child-rights (+ resources + get-help), programme/project lists & details with filters |
+| Volunteers | Public application form (honeypot/rate-limited), review queue, profiles, assignments, child-facing gate (SG authorisation view live) |
+| Events | Registration with capacity; confirmation emails |
+| Concerns | Environmental concern form + status page + review workflow |
+| Help centre | Verified contacts (1098/112) + verified-scheme directory entries (curated) |
+
+**Exit criteria:** one pilot programme's real content live end-to-end; volunteer application → approval works with audit; help centre verified content published (safety-critical reviewed).
+
+### R3 — Operations & impact (weeks 17–24)
+
+Field reports + evidence (autosave, submit/return/approve); attendance; volunteer hours derivation; certificates (numbered + public verification); impact indicators/observations/verification; public impact dashboard from approved aggregates; in-app notifications; translation workflow tooling (request → translate → review).
+
+**Exit criteria:** a field activity flows report→approval→dashboard without manual data re-entry; certificate verifiable publicly.
+
+### R4 — Finance readiness & launch hardening (weeks 25–32)
+
+Donation machinery built **dormant** (payment orders, webhooks, receipts, refunds, reconciliation — gateway sandbox tested); security hardening pass (pen-test-class checklist, upload fuzzing, session lifecycle tests); accessibility audit (manual WCAG 2.2 AA on critical journeys); backup restore drill; load test at 10× expected launch traffic; runbooks complete; DPDP artefact review (notice/terms final wording); launch checklist execution (`02` §7, `15` §10).
+
+**Exit criteria:** all launch-checklist items pass; gate decision documented (donations on/off at launch, driven by L-1 evidence, not by deadline).
+
+### R5 — National expansion (post-launch quarters)
+
+More languages (state-wise priorities); state/district coordinator workflows with scope enforcement; institution records + CSR utilisation reporting; school/eco-club workspace (demand-tested); PostGIS + geographic analytics if justified; SMS/WhatsApp notifications (post DPDP consent review); PWA offline evaluation for field data capture; mobile-app decision (ADR-002 revisit trigger: second client).
+
+## 3. Dependency map
+
+```mermaid
+flowchart LR
+    R1[R1 Foundation\nidentity/CMS/audit] --> R2[R2 Programmes\nvolunteers/events]
+    R2 --> R3[R3 Field ops\nimpact/certificates]
+    R3 --> R4[R4 Finance\ngated + hardening]
+    R4 --> LAUNCH{{Launch}}
+    LAUNCH --> R5[R5 Expansion]
+    G1[L-1 payment gate] -.enables.-> R4finance[Donation activation]
+    G2[L-2 CSR-1] -.enables.-> CSRportal[CSR portal P2]
+    G3[L-4 FCRA] -.enables.-> FCRAflow[Foreign funds flow]
+    SG[Trained SG officer] -.enables.-> SGref[Referral records P1]
+```
+
+## 4. Scope guardrails per release
+
+- **Nothing from P1/P2 ships early** unless its dependency already exists (e.g., certificates can slip one release without blocking R3's exit criteria).
+- **No feature ships without its guardrails:** no volunteer assignment without the child-facing gate; no public figure without verification; no payment without the gate.
+- **Deferred list is binding** (`06` §17): QR attendance, leaderboards, WhatsApp, CSR portal, eco-clubs, offline/native apps, maps, AI search stay deferred until their phase or trigger.
+
+## 5. Team & effort assumptions (to validate with MAITERYA)
+
+- 1–3 developers + a part-time designer; content effort (bilingual) is the critical path in R2 — two missions' worth of safety-reviewed bilingual content is the realistic bottleneck, not code.
+- Weekly demo rhythm; each release ends with a production-credible deploy on staging.
+- If team = 1 developer, stretch R1–R2 by ~50% and cut R2 scope to one mission area first (recommend: child-rights help centre + climate flagship campaign — the two highest-trust surfaces).
+
+## 6. Definition of done (per feature, all releases)
+
+Code + tests (unit/integration per `18`) + authorisation tests (negative cases) + i18n strings (EN/HI) + audit events + a11y check + migration reviewed + docs updated + feature flag default-off unless it's R-core. "Done" without the negative authorisation test is not done — that test is the platform's trust boundary.
