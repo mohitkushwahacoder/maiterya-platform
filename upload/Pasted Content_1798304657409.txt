@@ -1,0 +1,716 @@
+Act as a Senior Product Architect, NGO Technology Consultant and Solution Architect.
+
+I am planning to build a comprehensive web application for **MAITERYA**, a registered NGO in India focused on two primary areas:
+
+1. Climate Change and Environmental Sustainability.
+2. Child Rights, Education and Protection.
+
+**Your task is to create a complete pre-development documentation package before starting implementation.**
+
+Use the previously discussed feature recommendations as an initial reference, but independently research, analyse and challenge them. Identify what should be added, removed, simplified or postponed based on the Indian NGO ecosystem, actual operational needs, applicable Indian laws and regulations, security, scalability and long-term usefulness.
+
+### What you must do
+
+1. Research relevant Indian NGO platforms, best practices, government initiatives, applicable regulations and compliance requirements. Prioritise authoritative and current Indian government sources.
+2. Analyse the requirements of NGO administrators, employees, volunteers, donors, schools, institutional partners and the public.
+3. Identify practical features for climate action, child rights, campaigns, projects, volunteering, donations, CSR partnerships, events, educational resources and impact tracking.
+4. Design a secure role-based administration system with appropriate access controls.
+5. Consider child safeguarding, children's privacy, consent, sensitive information, donation security, financial transparency and applicable legal requirements.
+6. Recommend an appropriate architecture, technology stack, database structure, integrations, APIs and deployment strategy. Inspect the existing repository and technology stack first, if available.
+7. Design the application to support future expansion, multilingual content, additional NGO programmes, mobile applications and increasing users without unnecessary complexity.
+8. Distinguish essential features from optional and future features. Avoid unnecessary functionality, over-engineering and premature development.
+
+### Documentation to create
+
+Create an organised documentation package inside a dedicated `docs/` directory, covering:
+
+- Product Vision and Project Overview.
+- Product Requirements Document (PRD).
+- Functional and Non-functional Requirements.
+- User Personas, Roles and Permissions.
+- Complete Feature Specification.
+- User Journeys and Workflows.
+- Sitemap and Application Navigation.
+- UI/UX Guidelines and Design System Direction.
+- System Architecture and Technology Decisions.
+- Database Schema and Entity Relationships.
+- API and Third-party Integration Specification.
+- Security, Privacy and Child Safeguarding Requirements.
+- Indian Legal and Regulatory Compliance Checklist.
+- Donation, Finance and Reporting Workflows.
+- Admin Dashboard Specification.
+- Phased Development Roadmap (MVP → Phase 2 → Future).
+- Testing Strategy and Acceptance Criteria.
+- Risks, Dependencies and Open Questions.
+
+### Important instructions
+
+- Make evidence-based decisions, not assumptions. Cite research sources and identify uncertain legal or operational requirements.
+- Distinguish mandatory legal requirements from recommended best practices.
+- Do not assume MAITERYA has specific tax registrations, FCRA approval, CSR-1 registration or other permissions without verification.
+- Prioritise child safety and privacy throughout the architecture.
+- Keep the public website accessible without mandatory registration.
+- Ensure the platform is practical for an Indian NGO with potentially limited operational and financial resources.
+- Avoid duplicating functionality across modules.
+- Document important architectural decisions and their reasoning.
+- Provide diagrams wherever useful, particularly system architecture, workflows and database relationships.
+
+**Final instruction:** Do not start building the web application, modifying application code or implementing features yet. First inspect the available project context, conduct the research, create and cross-check the complete documentation package, and present a concise executive summary with recommended MVP scope, major decisions, risks and unresolved questions for review.
+
+
+For **Maitreya**, I would recommend building more than a conventional NGO website. Think of it as a **digital platform for climate action, child rights awareness, community participation, volunteering, donations, and measurable social impact**.
+
+Since Maitreya works in India and focuses on two important causes—climate change and child rights—the application should help people do three things:
+
+1. **Learn:** Understand environmental issues and children's rights.
+2. **Participate:** Join campaigns, volunteer, attend programmes, and take action.
+3. **Contribute:** Donate, support projects, and see how their contribution creates impact.
+
+My recommendation is to build it as a website with a public-facing experience and a secure NGO management portal for your internal team.
+
+# **1. Recommended application modules**
+
+I would divide Maitreya into 10 major modules.
+
+## **A. Home – NGO's public identity**
+
+[AI Website Design Generator for Fast Site Concepts | BudgetPixel AI](https://images.openai.com/static-rsc-4/fb66ngnVfFPPTU3Z4NIQO3Pw0sz0qBUBTZ34fZvkFp2y0KRwixF3wuu0Ej7cHlVi2kkxOt5o-VR5BlJbRjrTCiyS3LOV-9rnNhb9RSixgTew22H6z3v1GquGjDb2VtaohooRTfI49FF8vVWkKyTnPX1tIhd-5mbcriDRhnVSw8c?purpose=inline)
+
+[Child Rights and You foundation website by Vineet Arora on Dribbble](https://images.openai.com/static-rsc-4/pxjWHSjLmyy_ItUSMP-ZAqCngK5_-tqh6WjuLuVgdtVs2FvQziZYz-nMvLj9ShKw34VIjezrmnXZFQlwvUaxfr84L9MIQBVCjTB_oydVpma0Ryc0-rbSBxK_6ydmq7hM0AW3AMz7GOoJPrITh03vcnGfr6bk_LflUNI_eo0uwdI?purpose=inline)
+
+[Carex: Free Agency Website Template by Tempbix — Framer Marketplace](https://images.openai.com/static-rsc-4/qtDjuy_84eH-ZbIJKzD0M2QNRvaBrPS-1WPWcwduzl8dPJggwAV1Wic64qx4rDaR-MUx9XiYI4Er_j20EeUPEGQij4c5T_aeHU2g3EJwy2xRu6pCu1OefDZt7_jR9nALt4lPN3gxeycuvh7zN3-roXuP54ABbHDrcQtoq0s6R4c?purpose=inline)
+
+[OnEarth | Web Flow™](https://images.openai.com/static-rsc-4/A2iECj-NpbSfPOrT4QzHBNLJ6GWsCjxEAmFLzhR-SmGpMW0db7nsP_O7Uekz3HEHUA2Y9QPkyrANDrd4QbKwEowXzT3UwXJxQm7KfalKD9OWQ6t4oNMSkJCo2Fy2NgMC8z6hMg2SSIaGMTuD2OKfvvI9m3TlxI7WPtPOFrlXwwc?purpose=inline)
+
+19
+
+The homepage should immediately communicate what Maitreya does and how visitors can participate.
+
+Recommended features:
+
+- About Maitreya and its mission.
+- Two primary focus areas: Climate Action and Child Rights.
+- Featured ongoing campaigns and programmes.
+- Latest achievements and impact statistics.
+- Upcoming events and activities.
+- Volunteer registration.
+- Donate Now button.
+- Success stories and field reports.
+- Partners, supporters and collaborators.
+- Newsletter subscription.
+- Contact and social media links.
+
+**Important:** Keep Donate, Volunteer and Explore Our Projects visible without requiring visitors to search through menus.
+
+## **B. Climate Action & Environment**
+
+[Top Environment Protection NGO in Gurgaon, Best Tree Plantation NGO in Gurgaon](https://images.openai.com/static-rsc-4/2R7MnX7H7WkgyPOpf8vXM_4ImtNAJkk6fzUhKciJO0gswHOsg28asqwLXM3bCLSHJER8NqRnTSwhEMu4z7HOVcwp-7S2eOnHhwnJFKQLQfCdlmXjkMD-BvXPropaaJSpgVT3LcG414YxI-UictLo4n3sE-n9o51P45fxeAJAmPI?purpose=inline)
+
+[School Transformation Programme-Pan India- CSR Projects India](https://images.openai.com/static-rsc-4/xZUYzpb3DJIt1py7w75M5bFuArU2jSJNF4-WaZ9SjYb39iYGzk3nCdgZklDiXq7FPGPkOA9fcGbSqTJbunqECyNGsMz_5URFvps_jO6gem28pl_gg6xljrAwE9cVggBmd-URgflCDpfwI7b-PCQPuqWFFCd-QWNhh_hPSH3O0wI?purpose=inline)
+
+[Halasuru lake Clean Up Drive-BLR - Self4Society](https://images.openai.com/static-rsc-4/fpFT-Ji6dHG8AjwxHzL-2HyKZu0xs4SOjD_i4iTPvM4Con9K24fxZTm6vbyaCXGsgyqzkBnIPjO53vjw02nElrRZc19ZKoB83vPDcWxiUMEbEGOK_IosbjEcHO5r9ilQVF9LTo-LgF24aDV5nQf6IlN1mWgEvLyIb2GAHjSzOLU?purpose=inline)
+
+16
+
+This should be one of Maitreya's primary sections.
+
+| Feature                  | What it should do                                            |
+| ------------------------ | ------------------------------------------------------------ |
+| Climate Awareness        | Articles, educational videos and climate change explainers.  |
+| Tree Plantation          | Manage plantation campaigns and track tree survival.         |
+| Waste Management         | Organise waste collection, recycling and segregation drives. |
+| Water Conservation       | Promote rainwater harvesting and water conservation.         |
+| Clean-up Drives          | Organise lake, river, beach and public-area clean-ups.       |
+| Green Schools            | Run environmental awareness programmes in schools.           |
+| Climate Challenges       | Encourage individuals to complete eco-friendly activities.   |
+| Sustainability Campaigns | Publish campaigns for environmental protection.              |
+| Community Programmes     | Organise local environmental projects and workshops.         |
+
+**A particularly useful feature: Climate Action Tracker**
+
+Allow volunteers, schools and communities to record their environmental activities.
+
+For example:
+
+- Number of trees planted.
+- Number of trees surviving after 3, 6 and 12 months.
+- Kilograms of waste collected.
+- Number of clean-up drives conducted.
+- Number of people educated.
+- Number of schools participating.
+- Water conservation initiatives completed.
+
+Display these achievements in a public impact dashboard. Distinguish verified outcomes from self-reported activities.
+
+## **C. Child Rights & Protection**
+
+[An arts-based project with children from different backgrounds explores the meaning of basic constitutional rights through their eyes | Eye News - The Indian Express](https://images.openai.com/static-rsc-4/HgaaJTZF_nj7wF1fZiKoZgZ20V6NXR1YxSpJzENAY0-HuBDxQjEeZqldo5ONoSeEnKrfObV-uLjwe54zltH6zphNinUzKd_i5ykrP26dC9ZuUK2AF5tO1GJQYbx75Zlbjj-EJz3xt2DQCGcSeztEJjkviVhSCQsSDW6yLUutoh0?purpose=inline)
+
+[One woman and a project to educate 4 million youth about child sexual abuse- Moneycontrol.com](https://images.openai.com/static-rsc-4/ujjcmq5fH8e2j8BcVuiEh_Pf8p7SRdvaSSnBMJLVjURIG3wFe88_CgFsmv6dNffD29_BKglHdLd_V9f9Zs-2boRRPDUh82XtCN9SjcfoPxQLvthmw0NOEcog8rT4jgNvE7o0PUBeqjrHqtMTOkRvft6caN9oIoqrlHdWjdWfS2c?purpose=inline)
+
+[Magic Bus India Foundation celebrates Children’s Day in Kamrup](https://images.openai.com/static-rsc-4/duqwLqgTSHtw5Ma8wcBId4Ki3C7b-n3HiTX9U4SlP0PqTHC-yM3XB1XRQBjtxx11fyWQExf4VHYLsq8F1mpvQiIMMHShszn-bFUSKfhLEEn0BxyUn8NsBdFqltZtDHogk2IODvOb88gDVcKrjkwoFwXpuvoNaL0S0nPzFRNkE3Y?purpose=inline)
+
+17
+
+This is an especially important module because Maitreya works with child rights.
+
+I recommend the following features:
+
+| Feature                    | What it should do                                         |
+| -------------------------- | --------------------------------------------------------- |
+| Know Your Rights           | Educate children about their fundamental rights.          |
+| Child Protection Awareness | Educate communities about child safety and protection.    |
+| Education for All          | Awareness initiatives promoting access to education.      |
+| Child Labour Awareness     | Educational resources about preventing child labour.      |
+| Child Marriage Awareness   | Community awareness and prevention programmes.            |
+| Child Abuse Awareness      | Age-appropriate safety education and awareness.           |
+| Gender Equality            | Promote equal opportunities and non-discrimination.       |
+| Educational Resources      | Provide downloadable worksheets, posters and guides.      |
+| School Programmes          | Manage school-based awareness and educational activities. |
+| Parent Awareness           | Educational material for parents and guardians.           |
+
+**A particularly useful feature: Know Your Rights Learning Centre**
+
+Create an educational library with categories such as:
+
+- Right to Education.
+- Right to Protection.
+- Right to Equality.
+- Right to Health.
+- Right to Identity.
+- Right to Participation.
+- Right to Safety.
+
+Content should be available in English and Hindi, using simple language, illustrations, short videos and downloadable resources.
+
+### **Child Safety and Help Centre**
+
+This deserves special attention.
+
+Include:
+
+- Information about recognising abuse, exploitation and unsafe situations.
+- Guidance on where and how to seek help.
+- Verified government and child-protection contact information.
+- A dedicated safeguarding contact for appropriate concerns.
+- Information about how Maitreya handles child-safety concerns.
+
+Display India's Child Helpline **1098**, which operates under Mission Vatsalya and is integrated with emergency response 112. [Official Child Helpline information](https://wcd.gov.in/public/child/child-helpline?utm_source=chatgpt.com).
+
+For Maitreya, I would not launch a generic public form asking children to describe abuse or upload evidence. Establish a trained safeguarding response process first. POCSO includes mandatory reporting obligations, including for NGO personnel who have knowledge of covered offences. [POCSO model guidelines](https://www.indiacode.nic.in/bitstream/123456789/7746/1/pocso-modelguidelines.pdf?utm_source=chatgpt.com#page=59).
+
+## **D. Campaigns & Initiatives**
+
+[Envarn - Nonprofit website by Omor Faruk on Dribbble](https://images.openai.com/static-rsc-4/L4gM-D3wZhEClUBBFi__PbZ9qQorvfekclTKtRJW5vDFh4_6aQglJQr-oTTZNfCm_wT00tQ-I66pJSLBX0r9FN4aG2vX367AKeVR0O_RNizUp-lUyARV32S2tqExWocxj7S4FHWmcr-NmKat5okdW82Y9Z0dH4E43wjzWLcWWJU?purpose=inline)
+
+[Fundlyne - Charity Landing Page by Khoirul Anam on Dribbble](https://images.openai.com/static-rsc-4/x8IUrrKXZgjhuFilW_TypEDTMDZF4CTZkHzGX1qS2g-HZ_YdxiImHzQVnxlurMG5tGtmIarRP28REMVyPpJW9uF9y_PC5iudBgC_jt1LOUpz1TmsEi3HRubROdEV07w9qWok69Lo6wE7R_-xAt7UAcWZRnQ1Gg9TBWtea78U5Mo?purpose=inline)
+
+[35 km Walkathon to Spark Dialogue and Action on Wetland Restoration flags off in Tumkur District, Bangalore | WWF India](https://images.openai.com/static-rsc-4/hVQxO5KHYSH_Sa7eVZzDylOEpuh781NHyBx_k3g3qutuMgaz2bs5mj-e4xa3P7gWOk5MSlUOla0YQUEgd32nZGYms2qRk1VNvrqrWn5PaEsj939LTY4ZA9Xrfg5Qr0NveCJTPe4Wyb3V-r-5MSbVWgWOp45i8GSXR8csCCfM5zw?purpose=inline)
+
+19
+
+This module will connect the NGO's activities with public participation.
+
+Features:
+
+- Create and publish campaigns.
+- Campaign objectives and descriptions.
+- Campaign start and end dates.
+- Target beneficiaries or communities.
+- Campaign photographs and videos.
+- Campaign location.
+- Registration and participation.
+- Volunteer requirements.
+- Donation requirements.
+- Campaign progress tracking.
+- Campaign completion reports.
+- Impact reports and photographs.
+
+For example:
+
+**Campaign: Green India – Plant 10,000 Trees**
+
+Visitors should be able to see the objective, project locations, progress, number of volunteers, participation options and donation requirements.
+
+Another example:
+
+**Campaign: Every Child Deserves Education**
+
+Show the programme objectives, target communities, activities, updates and measurable results.
+
+## **E. Volunteer Management**
+
+[Top Environment Protection NGO in Gurgaon, Best Tree Plantation NGO in Gurgaon](https://images.openai.com/static-rsc-4/2R7MnX7H7WkgyPOpf8vXM_4ImtNAJkk6fzUhKciJO0gswHOsg28asqwLXM3bCLSHJER8NqRnTSwhEMu4z7HOVcwp-7S2eOnHhwnJFKQLQfCdlmXjkMD-BvXPropaaJSpgVT3LcG414YxI-UictLo4n3sE-n9o51P45fxeAJAmPI?purpose=inline)
+
+[Individual & Corporate Partnership - Raise India Foundation – A new way of giving life.](https://images.openai.com/static-rsc-4/oTc_FCyR3ipStQWQlwqWnn-h5J6a2NkSwM1FAhVZINN0Y7LAqg8Ah-w74daJd2i3fYzT1B0nPowXArgu8XgF8-rMlk9KCamKXG8kuP95XSNZtZG9L2jVb-oE700s7mGQqP3ZJ9duT4cuvcd681rUauKBBiNNbS3nDwOqORwVWik?purpose=inline)
+
+[Volunteers Of Salaam Baalak Trust Delhi](https://images.openai.com/static-rsc-4/fNC4PCqD8AlTEyNzCT4_BJAVX6FDJm-5YcpDR9QD-nFTaUe5ZNbWZlpzf1CeYD_uHoQADP47lHGRP8dgY5Uzp6B_MkuwQ-oKoMfXarVDy8J9DjB7JQaN3_6WAMn0ewYryrm2llxBZWBjkLsAvhcjXZ0K9G7q7xE52SCtCxH5flo?purpose=inline)
+
+16
+
+This should be a complete volunteer management system, not just a registration form.
+
+Features:
+
+- Volunteer registration.
+- Volunteer profile.
+- Skills and interests.
+- Location and availability.
+- Volunteer opportunity listings.
+- Campaign and event registration.
+- Volunteer onboarding and training.
+- Attendance tracking.
+- Volunteer hours tracking.
+- Certificates of participation.
+- Volunteer history.
+- Feedback and reviews.
+- Volunteer announcements.
+
+For example, a person interested in environmental activities can register and receive opportunities for tree plantation or clean-up drives.
+
+For activities involving children, include appropriate screening, safeguarding training, supervision and codes of conduct.
+
+## **F. Donations & Fundraising**
+
+[Child Rights and You foundation website by Vineet Arora on Dribbble](https://images.openai.com/static-rsc-4/pxjWHSjLmyy_ItUSMP-ZAqCngK5_-tqh6WjuLuVgdtVs2FvQziZYz-nMvLj9ShKw34VIjezrmnXZFQlwvUaxfr84L9MIQBVCjTB_oydVpma0Ryc0-rbSBxK_6ydmq7hM0AW3AMz7GOoJPrITh03vcnGfr6bk_LflUNI_eo0uwdI?purpose=inline)
+
+[Website Design for Nonprofits - Malaika by Elevation on Dribbble](https://images.openai.com/static-rsc-4/G4sEHWJDasEWQ01ssdVC_eaZZMMjmb5TZTFvYtFSUAEvqvw1-0ih-7wzSWce0ymmERCn3j5cjvhW-7KbmMZqaGrWB-2RNt3J1Bi1UgxPMsNvkLGTqfISl8DMRJ241II6ml9-U_OHCJuQLLAyozoW-eyrJH_Lo5T4n_oHIpMIvM8?purpose=inline)
+
+[WALHI Donation Page by hijrstudio on Dribbble](https://images.openai.com/static-rsc-4/3N8uPHfL31BQGRzBMMgEGNJm5vgj72_Y2sQ27YQ6Mf79kmshYTDsZZ1cA4vTNMAwYbXRBhYyIWLlPJtBxPH8w9MgS_oMyNKS-jWvpxxnbXQIz-TEhVyw4OO3MeYf5-yNlagV3Msw-LU5-fE4GqGRISLoYESLeRmrHNvEMwe9FLY?purpose=inline)
+
+15
+
+Donation functionality should be simple, trustworthy and transparent.
+
+Recommended features:
+
+- One-time donations.
+- Recurring donation options.
+- UPI payments.
+- Cards and net banking.
+- Project-specific donations.
+- Campaign-specific fundraising.
+- Donation receipts.
+- Donation history.
+- Fundraising targets.
+- Donation progress.
+- Utilisation reports.
+- Donor communication.
+- Corporate donation enquiries.
+
+**My recommendation: Show donors how their contribution is used.**
+
+For example:
+
+A donor contributes ₹1,000 to a child education programme. The website should provide updates on that programme, the funds utilised and the results achieved.
+
+Keep domestic donations and foreign contributions properly separated. Foreign contributions should only be accepted through an appropriate FCRA registration or prior-permission arrangement, with the necessary controls. [Ministry of Home Affairs – FCRA portal](https://fcraonline.gov.in/?utm_source=chatgpt.com).
+
+Display 80G tax-benefit claims only where Maitreya has the applicable valid approval.
+
+## **G. School & Community Programmes**
+
+This is a valuable module for building long-term community participation.
+
+Features:
+
+- School registration and partnerships.
+- Community organisation registration.
+- Programme scheduling.
+- Workshop management.
+- Participant registration.
+- Attendance records.
+- Educational material distribution.
+- Event photographs and reports.
+- Programme completion certificates.
+- School-wise impact reports.
+
+You could also introduce an **Eco Club / Child Rights Club** programme.
+
+Schools can register their clubs and participate in challenges, workshops and awareness campaigns.
+
+## **H. Events & Activities**
+
+[Build Non-Profit Tools Without Code | Softr](https://images.openai.com/static-rsc-4/JtsNsv93u5kUbQBjoBLY9BtzzrOOMIaE7xozs_8i9jOQK3GEcwPrHYfZVBk1NH5mitpFmjigOByCjTlHOurnLDHuRrvJ0pQ2gpWu137Amq5OMRbSa8JAanu8oR4S4cuZ5fovAGNr-ZpiCjUhZ2TOkIj5DqSqZjomBWB_pxvwM-w?purpose=inline)
+
+[Ashok Singhal Foundation](https://images.openai.com/static-rsc-4/9PLdoqyhgejPOiXSoxHrGAagMw7ntqEAYVEkcOeETpLqpbwBEEFJhCsc85FjqmC0oLfNZxsVqSaPpp_ZbVfVcVSH1EHeFefgaUHUGSG-xfUxGCfhoMzn6ZMzjUsmhfFQYWgvPmcl9KvtZnMR98p1UBiYEOx_UeGsYnPbIPVd3e0?purpose=inline)
+
+[Give Me Trees Trust | LinkedIn](https://images.openai.com/static-rsc-4/AWJUOufkTqif3xgiW3vwBtNLoqkAhllmC1dSrYdKvnpOvkVjv7Bg0-FWMJ5LORtZMR36RCbPhj-P7HHrWT8MUdvExG2zVqiSZgX9Qqs-Syi7hnZNg5ReJ0BFHfMUh367YKrGP2SkMBy1TRwt3IAsB8NZH3szUmKNelT3F86J4Ok?purpose=inline)
+
+15
+
+Features:
+
+- Upcoming events.
+- Event calendar.
+- Event registration.
+- Registration capacity.
+- Participant management.
+- QR-based attendance.
+- Event reminders.
+- Event galleries.
+- Event feedback.
+- Participation certificates.
+- Past events and reports.
+
+Examples include World Environment Day activities, tree plantation drives, child rights awareness workshops and school programmes.
+
+## **I. Stories, News & Knowledge Centre**
+
+This is important for awareness, outreach and search-engine visibility.
+
+Features:
+
+- NGO news and announcements.
+- Articles on climate change.
+- Child rights awareness articles.
+- Educational blogs.
+- Research and reports.
+- Success stories.
+- Case studies with appropriate anonymisation.
+- Field activity documentation.
+- Photo and video gallery.
+- Downloadable awareness material.
+- Hindi and English content.
+
+## **J. Contact, Partnerships & Support**
+
+Features:
+
+- Contact form.
+- Volunteer enquiry.
+- School partnership enquiry.
+- Corporate CSR partnership enquiry.
+- Institutional collaboration requests.
+- Media and press enquiries.
+- General feedback.
+- Newsletter subscription.
+- Social media integration.
+
+# **2. User roles and access**
+
+I recommend supporting these user categories.
+
+| User                 | Main capabilities                                           |
+| -------------------- | ----------------------------------------------------------- |
+| Public visitor       | Explore programmes, read resources, view impact and donate. |
+| Donor                | Donate, download receipts and view donation history.        |
+| Volunteer            | Manage profile, join campaigns and track participation.     |
+| School / Institution | Register, participate in programmes and view activities.    |
+| Community partner    | Collaborate with Maitreya on local initiatives.             |
+| NGO employee         | Manage assigned projects, events and beneficiaries.         |
+| Programme manager    | Manage programmes, teams, volunteers and reporting.         |
+| Content manager      | Publish articles, campaigns and announcements.              |
+| Finance manager      | Manage donations, receipts and financial reports.           |
+| Safeguarding officer | Handle restricted child-safeguarding processes.             |
+| Super administrator  | Manage the entire platform, roles and configurations.       |
+
+You don't need to force every visitor to create an account. Public awareness, articles, campaigns and impact reports should be accessible without login.
+
+For children, prioritise accessible educational content rather than requiring them to register or create profiles.
+
+# **3. NGO Admin Dashboard**
+
+This is where Maitreya's internal team should manage all operations.
+
+[Upmetrics: Impact Measurement Framework by Dan Botha on Dribbble](https://images.openai.com/static-rsc-4/GU97dfvAx5fJcTtsb-u8y6xdqq6PXks2_KmHizWUvE9LS9LDetPdJfU8Z3dmzKvTpJezOyqtBVHWAwCMfpNr9_4fINuAfp4JtOUXMluqPAXcN4omOo-7iHMFOY5-dbfhL17QulmKxIjqyGfwvva-xiFNk1sJ59XH8_EoxkR5nBs?purpose=inline)
+
+[NGO Donation Management Software & Digital Receipts | Donexia](https://images.openai.com/static-rsc-4/vbIlnt8F50Ju3vhJtfzdQD-_IDvKlzrH4Tg7dRb2hLXk5XabyGMhFsmKPg8SnLz4KvXIJXaAaR7UjiU41eK_Rx3c0DjI6G5uHXmB1cXkaHY__mGbwvrF3n0MkOqGimAZ3yaonJCe0NWOyRge0-h4-E4orSbzxsdi2gD_2MmVIvk?purpose=inline)
+
+[NGO Management Platform · ImpactBridge](https://images.openai.com/static-rsc-4/T45HMxMRaWsQ4jgHW6cOo8yQCmVSQd8afLwa-txTsRdgYqUwKft2TrUvTYYrjH5iRoFdqXYHZrqEmisYVudGiyKgDSd1Lz3GcYfLMQL5opi_1zqR_sjsPKTSdHALDqkDY95LQ4rl6dMMNswCxcY_9lOvvybxW7EgRDns0xdLEFE?purpose=inline)
+
+18
+
+I recommend these dashboard sections:
+
+| Admin module           | Features                                                                       |
+| ---------------------- | ------------------------------------------------------------------------------ |
+| Dashboard              | Overview of NGO activities, projects, donations and volunteers.                |
+| Project Management     | Create projects, assign teams, track progress and outcomes.                    |
+| Campaign Management    | Manage campaigns, fundraising targets and participation.                       |
+| Volunteer Management   | Applications, profiles, verification, assignments and attendance.              |
+| Donor Management       | Donor records, contribution history and receipts.                              |
+| Donation Management    | Payment tracking, reconciliation and utilisation.                              |
+| Programme Management   | School programmes, community initiatives and workshops.                        |
+| Event Management       | Events, registrations, schedules and attendance.                               |
+| Beneficiary Management | Restricted records for authorised programme staff, with minimal personal data. |
+| Content Management     | Manage pages, blogs, reports, galleries and educational resources.             |
+| Partnership Management | Schools, CSR organisations, institutions and other NGOs.                       |
+| Reports & Analytics    | Financial, programme, volunteer and impact reports.                            |
+| User & Role Management | Manage employees, administrators and permissions.                              |
+| Settings               | NGO information, notifications, integrations and configurations.               |
+
+### **Recommended admin dashboard widgets**
+
+The dashboard should provide an at-a-glance picture of Maitreya's activities.
+
+# **Climate**
+
+Environmental project impact
+
+Plantation, clean-up and awareness activities
+
+# **Child Rights**
+
+Child welfare programmes
+
+Education and protection initiatives
+
+# **Volunteers**
+
+Volunteer network
+
+Active volunteers and participation
+
+# **Donations**
+
+Fundraising overview
+
+Received, allocated and utilised funds
+
+# **4. Recommended website navigation**
+
+I would keep the primary navigation simple.
+
+# **MAITREYA**
+
+Public website
+
+**Home**
+
+Mission, activities and highlights
+
+**About Us**
+
+Organisation, team and governance
+
+**Our Causes**
+
+Climate action and child rights
+
+**Our Projects**
+
+Programmes and initiatives
+
+**Campaigns**
+
+Participate in ongoing campaigns
+
+**Events**
+
+Upcoming and past activities
+
+**Knowledge Centre**
+
+Articles, awareness and education
+
+**Our Impact**
+
+Achievements and transparency
+
+**Get Involved**
+
+Volunteer and partnerships
+
+**Contact Us**
+
+Enquiries and support
+
+Support Maitreya's initiatives
+
+Donate Now
+
+# **5. Special features that could make Maitreya stand out**
+
+Beyond the standard NGO features, these are the ideas I particularly recommend.
+
+### **1. Maitreya Impact Dashboard**
+
+A public dashboard showing the actual outcomes of NGO activities.
+
+For example:
+
+**Maitreya – Our Impact**
+
+Illustrative dashboard, not actual NGO achievements.
+
+# **2,500**
+
+Trees planted
+
+# **35**
+
+School programmes
+
+# **1,200**
+
+People reached
+
+# **150**
+
+Active volunteers
+
+**Project progress**
+
+Green community project
+
+**70%**
+
+Example progress visualisation
+
+### **2. Take Action Today**
+
+A dedicated section where anyone can take small actions.
+
+Examples:
+
+- Plant a tree.
+- Avoid single-use plastic.
+- Save water.
+- Participate in a local clean-up.
+- Share child rights awareness material.
+- Help someone access educational resources.
+- Join a community awareness programme.
+
+Users can record completed activities and receive participation certificates or achievement badges.
+
+### **3. Corporate CSR Partnership Portal**
+
+This could help Maitreya establish relationships with companies.
+
+Features:
+
+- CSR project proposals.
+- Corporate partnership enquiries.
+- Project budgets and objectives.
+- CSR project progress reports.
+- Impact documentation.
+- Fund utilisation reports.
+- CSR partnership history.
+
+### **4. Transparency & Governance Centre**
+
+I consider this especially important for an Indian registered NGO.
+
+Publish relevant information such as:
+
+- Registration details.
+- Organisation objectives.
+- Trustee/board or governing body information.
+- Applicable 12A and 80G registrations.
+- CSR-1 details, where applicable.
+- FCRA status, where applicable.
+- Annual reports.
+- Audited financial statements.
+- Child safeguarding policy.
+- Privacy policy.
+- Volunteer code of conduct.
+
+This helps donors, institutions and potential partners establish trust.
+
+### **5. Maitreya Learning Centre**
+
+Create an educational resource platform for both focus areas.
+
+For example, someone could visit the website and learn about climate change, biodiversity, children's rights, child protection and environmental sustainability without needing to register.
+
+This can also become an important source of organic traffic for Maitreya.
+
+# **6. Important considerations for an NGO operating in India**
+
+There are a few areas where I would be particularly careful.
+
+| Area              | Recommendation                                                                                           |
+| ----------------- | -------------------------------------------------------------------------------------------------------- |
+| Child privacy     | Minimise children's personal data collection and design for applicable parental consent requirements.    |
+| Child safety      | Establish a formal safeguarding policy, trained responsible personnel and reporting procedures.          |
+| Donations         | Maintain transparent financial records and appropriate payment reconciliation.                           |
+| Foreign donations | Keep FCRA registration/prior permission requirements in mind before accepting foreign contributions.     |
+| Data security     | Use role-based access, MFA for administrators, encryption, backups and audit logs.                       |
+| Media consent     | Obtain appropriate permissions before publishing identifiable photographs or stories involving children. |
+| Accessibility     | Provide readable content, keyboard accessibility and screen-reader support.                              |
+| Language          | Support English and Hindi from the beginning.                                                            |
+
+The DPDP Act, 2023 and DPDP Rules, 2025 establish requirements around personal data processing, including children's data. The Rules have phased commencement, so design with these requirements in mind and verify the applicable provisions and commencement dates before launch. [Official DPDP Rules](https://www.meity.gov.in/static/uploads/2025/11/53450e6e5dc0bfa85ebd78686cadad39.pdf?utm_source=chatgpt.com#page=24).&#x20;
+
+[image](https://www.google.com/s2/favicons?domain=https://www.meity.gov.in\&sz=32)
+
+MeitY+2
+
+
+
+Child safeguarding should be operational, not just a page on the website. The [NCPCR child protection handbook](https://www.ncpcr.gov.in/public/uploads/1752039984686e0230a888b_user-handbook.pdf?utm_source=chatgpt.com#page=69) is a useful starting point.&#x20;
+
+[image](https://www.google.com/s2/favicons?domain=https://www.indiacode.nic.in\&sz=32)
+
+India Code+1
+
+
+
+# **7. What I would build first**
+
+I would not build all these features in the first release. Start with the foundation and add operational complexity as Maitreya's activities grow.
+
+**Phase 1 – Essential launch**
+
+Highest priority
+
+- Professional NGO homepage and About Us.
+- Climate Action and Child Rights sections.
+- Projects and Campaign Management.
+- Events and Activities.
+- Volunteer Registration and Management.
+- Online Donations and Receipts.
+- News, Articles and Learning Centre.
+- Contact and Partnership Enquiries.
+- Impact Dashboard.
+- NGO Admin Dashboard.
+- English and Hindi support.\
+
+  **Phase 2 – Programme operations**
+- School and Community Programme Management.
+- Advanced Volunteer Management.
+- Donor Management and Communication.
+- Corporate CSR Partnership Management.
+- Project-wise Financial Tracking.
+- Detailed Impact and Annual Reports.
+- Certificates and Participation Tracking.\
+
+  **Phase 3 – Advanced ecosystem**
+- Climate Action Challenges and Leaderboards.
+- School Eco Clubs.
+- Community Partner Portal.
+- Advanced Geographic Project Mapping.
+- Automated WhatsApp Notifications.
+- Advanced Analytics and Impact Reporting.
+- Installable PWA and offline educational resources.
+
+# **8. My strongest recommendation**
+
+I would build Maitreya around **two central pillars with one shared operational platform**.
+
+# **MAITREYA**
+
+CLIMATE ACTION • CHILD RIGHTS
+
+Awareness · Education · Participation · Impact
+
+**Climate Action**
+
+Environment, conservation, sustainability and community action.
+
+**Child Rights**
+
+Education, awareness, protection and equal opportunities.
+
+**Shared Platform**
+
+Campaigns · Projects · Volunteers · Donations · Events · Schools · Partnerships
+
+**Maitreya Admin & Impact Management**
+
+Manage operations, finances, people, projects and measurable outcomes.
+
+The most important product decision is to make **projects and their measurable impact the heart of the platform**. Every project should explain what problem it addresses, what Maitreya is doing, who benefits, how people can participate, what funding is required and what results have been achieved.
+
+That approach will make Maitreya more than an NGO website. It will become a platform that builds awareness, brings people together, manages programmes and demonstrates real-world impact.
