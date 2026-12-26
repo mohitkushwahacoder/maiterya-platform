@@ -1,0 +1,68 @@
+@import "tailwindcss";
+
+/* ─── MAITERYA design tokens (docs/09-uiux-design-direction.md) ─── */
+@theme {
+  --color-earth: oklch(0.45 0.11 150);          /* primary: earth-green */
+  --color-earth-dark: oklch(0.38 0.10 150);
+  --color-earth-light: oklch(0.93 0.03 150);
+  --color-terra: oklch(0.55 0.12 45);           /* secondary: terracotta for Child Rights */
+  --color-terra-light: oklch(0.94 0.03 45);
+  --color-ink: oklch(0.21 0.01 250);            /* deep ink text */
+  --color-warmwhite: oklch(0.985 0.003 90);     /* warm white page bg */
+  --color-muted: oklch(0.51 0.015 250);
+  --color-line: oklch(0.90 0.01 250);
+
+  --font-sans: "Noto Sans", "Noto Sans Devanagari", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Noto Serif", "Noto Serif Devanagari", ui-serif, Georgia, serif;
+
+  /* status colours — semantic, never mission colours (09 §5) */
+  --color-status-ok: oklch(0.55 0.10 150);
+  --color-status-warn: oklch(0.68 0.12 85);
+  --color-status-danger: oklch(0.50 0.13 25);
+  --color-status-neutral: oklch(0.60 0.015 250);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--color-warmwhite);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  line-height: 1.6;
+}
+
+/* Devanagari legibility bump (docs/09 §2) */
+html[lang="hi"] body {
+  line-height: 1.7;
+}
+
+/* focus visibility for a11y floor (docs/04 NFR-ACC-002) */
+:focus-visible {
+  outline: 3px solid var(--color-earth);
+  outline-offset: 2px;
+}
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  background: var(--color-earth);
+  color: white;
+  padding: 0.5rem 1rem;
+  z-index: 100;
+}
+.skip-link:focus {
+  left: 0;
+}
+
+/* reduced motion (docs/09 §6) */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

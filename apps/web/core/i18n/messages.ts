@@ -1,0 +1,163 @@
+import type { Locale } from "./locales";
+
+type Dict = Record<string, string>;
+
+const en: Dict = {
+  "nav.home": "Home",
+  "nav.about": "About",
+  "nav.ourwork": "Our Work",
+  "nav.climate": "Climate Action",
+  "nav.childrights": "Child Rights",
+  "nav.projects": "Projects",
+  "nav.campaigns": "Campaigns",
+  "nav.events": "Events",
+  "nav.knowledge": "Knowledge",
+  "nav.impact": "Impact",
+  "nav.getinvolved": "Get Involved",
+  "nav.contact": "Contact",
+  "action.volunteer": "Volunteer",
+  "action.donate": "Donate",
+  "action.explore": "Explore Projects",
+  "lang.switch": "हिंदी",
+  "lang.switch.label": "Switch language to Hindi",
+  "home.hero.title": "A digital home for climate action and child rights in India",
+  "home.hero.sub":
+    "MAITERYA works with communities, schools and volunteers — planting trees, cleaning neighbourhoods, and protecting children's rights.",
+  "home.missions.climate": "Climate Action",
+  "home.missions.climate.desc":
+    "Plantation drives, waste and water work, clean-up campaigns, and environmental education.",
+  "home.missions.childrights": "Child Rights",
+  "home.missions.childrights.desc":
+    "Rights awareness, education access, and safety education for children, parents and educators.",
+  "home.cta.volunteer": "Volunteer with us",
+  "home.cta.volunteer.desc": "Join field activities across our programmes.",
+  "home.cta.donate": "Support our work",
+  "home.cta.donate.desc": "See how contributions are used, transparently.",
+  "home.cta.learn": "Learn with us",
+  "home.cta.learn.desc": "Bilingual explainers, guides and resources.",
+  "home.impact.title": "Verified impact",
+  "home.impact.note": "Every figure comes from an approved record with evidence.",
+  "home.events.title": "Upcoming events",
+  "home.events.none": "No upcoming events right now — check back soon.",
+  "footer.mission": "Climate Action · Child Rights",
+  "footer.policies": "Policies",
+  "footer.privacy": "Privacy notice",
+  "footer.terms": "Terms of use",
+  "footer.safeguarding": "Safeguarding",
+  "footer.contact": "Contact us",
+  "help.title": "Get help",
+  "help.intro":
+    "If a child is in danger, or you need urgent help, use the official emergency numbers below. This website is not an emergency service.",
+  "help.112.name": "Emergency Response Support System",
+  "help.112.when": "Any immediate danger to a child or anyone else.",
+  "help.1098.name": "Child Helpline",
+  "help.1098.when": "A child needs help, protection, or someone to talk to.",
+  "help.maiterya.title": "Concerned about something in a MAITERYA programme?",
+  "help.maiterya.body":
+    "Contact our designated safeguarding focal point through the contact page. For anything urgent, always call 112 or 1098 first.",
+  "form.name": "Full name",
+  "form.email": "Email",
+  "form.phone": "Phone (optional)",
+  "form.state": "State",
+  "form.district": "District",
+  "form.interests": "Areas of interest",
+  "form.availability": "Availability",
+  "form.message": "Message",
+  "form.consent":
+    "I agree to MAITERYA's privacy notice and how my information will be used.",
+  "form.submit": "Submit",
+  "form.required": "required",
+  "form.success.title": "Thank you",
+  "form.success.body":
+    "We have received your submission. Our team will review it and get back to you by email.",
+  "common.home": "MAITERYA — Climate Action & Child Rights",
+  "common.login": "Login",
+  "common.logout": "Logout",
+  "common.dashboard": "Workspace",
+  "common.loading": "Loading…",
+  "common.status.verified": "Verified",
+};
+
+const hi: Dict = {
+  "nav.home": "होम",
+  "nav.about": "हमारे बारे में",
+  "nav.ourwork": "हमारा काम",
+  "nav.climate": "जलवायु कार्य",
+  "nav.childrights": "बाल अधिकार",
+  "nav.projects": "परियोजनाएँ",
+  "nav.campaigns": "अभियान",
+  "nav.events": "आयोजन",
+  "nav.knowledge": "ज्ञान केंद्र",
+  "nav.impact": "प्रभाव",
+  "nav.getinvolved": "जुड़ें",
+  "nav.contact": "संपर्क",
+  "action.volunteer": "स्वयंसेवक बनें",
+  "action.donate": "दान करें",
+  "action.explore": "परियोजनाएँ देखें",
+  "lang.switch": "English",
+  "lang.switch.label": "Switch language to English",
+  "home.hero.title": "भारत में जलवायु कार्य और बाल अधिकार का डिजिटल घर",
+  "home.hero.sub":
+    "मैत्रेय समुदायों, स्कूलों और स्वयंसेवकों के साथ काम करता है — पेड़ लगाना, पड़ोस साफ करना, और बच्चों के अधिकारों की रक्षा करना।",
+  "home.missions.climate": "जलवायु कार्य",
+  "home.missions.climate.desc": "वृक्षारोपण, कचरा और जल कार्य, सफाई अभियान, और पर्यावरण शिक्षा।",
+  "home.missions.childrights": "बाल अधिकार",
+  "home.missions.childrights.desc": "बच्चों, माता-पिता और शिक्षकों के लिए अधिकार जागरूकता और सुरक्षा शिक्षा।",
+  "home.cta.volunteer": "हमारे साथ जुड़ें",
+  "home.cta.volunteer.desc": "हमारे कार्यक्रमों में क्षेत्रीय गतिविधियों में भाग लें।",
+  "home.cta.donate": "हमारे कार्य का समर्थन करें",
+  "home.cta.donate.desc": "देखें कि योगदान का उपयोग कैसे पारदर्शक रूप से होता है।",
+  "home.cta.learn": "हमारे साथ सीखें",
+  "home.cta.learn.desc": "द्विभाषी व्याख्याएँ, गाइड और संसाधन।",
+  "home.impact.title": "सत्यापित प्रभाव",
+  "home.impact.note": "हर आँकड़ा साक्ष्य सहित स्वीकृत रिकॉर्ड से आता है।",
+  "home.events.title": "आगामी आयोजन",
+  "home.events.none": "अभी कोई आगामी आयोजन नहीं — शीघ्र पुनः देखें।",
+  "footer.mission": "जलवायु कार्य · बाल अधिकार",
+  "footer.policies": "नीतियाँ",
+  "footer.privacy": "गोपनीयता सूचना",
+  "footer.terms": "उपयोग की शर्तें",
+  "footer.safeguarding": "सुरक्षा",
+  "footer.contact": "संपर्क करें",
+  "help.title": "मदद पाएँ",
+  "help.intro":
+    "यदि कोई बच्चा खतरे में है या आपको तत्काल मदद चाहिए, तो नीचे दिए आधिकारिक आपातकालीन नंबरों का उपयोग करें। यह वेबसाइट आपातकालीन सेवा नहीं है।",
+  "help.112.name": "आपातकालीन प्रतिक्रिया सहायता प्रणाली",
+  "help.112.when": "किसी बच्चे या किसी अन्य व्यक्ति को तत्काल खतरा।",
+  "help.1098.name": "चाइल्ड हेल्पलाइन",
+  "help.1098.when": "किसी बच्चे को मदद, सुरक्षा या बात करने के लिए किसी की ज़रूरत।",
+  "help.maiterya.title": "मैत्रेय के कार्यक्रम में किसी चीज़ की चिंता है?",
+  "help.maiterya.body":
+    "संपर्क पृष्ठ के माध्यम से हमारे निर्धारित सुरक्षा संपर्क व्यक्ति से संपर्क करें। किसी भी तत्काल मामले में हमेशा पहले 112 या 1098 पर कॉल करें।",
+  "form.name": "पूरा नाम",
+  "form.email": "ईमेल",
+  "form.phone": "फ़ोन (वैकल्पिक)",
+  "form.state": "राज्य",
+  "form.district": "ज़िला",
+  "form.interests": "रुचि के क्षेत्र",
+  "form.availability": "उपलब्धता",
+  "form.message": "संदेश",
+  "form.consent": "मैं मैत्रेय की गोपनीयता सूचना से सहमत हूँ।",
+  "form.submit": "जमा करें",
+  "form.required": "आवश्यक",
+  "form.success.title": "धन्यवाद",
+  "form.success.body": "आपका विवरण मिल गया है। हमारी टीम समीक्षा करेगी और ईमेल से उत्तर देगी।",
+  "common.home": "मैत्रेय — जलवायु कार्य और बाल अधिकार",
+  "common.login": "लॉगिन",
+  "common.logout": "लॉगआउट",
+  "common.dashboard": "कार्यक्षेत्र",
+  "common.loading": "लोड हो रहा है…",
+  "common.status.verified": "सत्यापित",
+};
+
+export const DICTS: Record<Locale, Dict> = { en, hi };
+
+/** t("nav.home") — chrome strings only; content is DB-bilingual (docs/09 §15) */
+export function t(key: string, locale: Locale = "en"): string {
+  const d = DICTS[locale] ?? DICTS["en"]!;
+  return d[key] ?? DICTS["en"]![key] ?? key;
+}
+
+export function createTranslator(locale: Locale) {
+  return (key: string) => t(key, locale);
+}

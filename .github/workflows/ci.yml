@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: apps/web/package.json
+      - run: npm install
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Unit tests (permissions, i18n parity, status machines, crypto)
+        run: npm test
+      - name: Build (demo mode, no DATABASE_URL)
+        run: npm run build
+      - name: Smoke check
+        run: |
+          npm run start &
+          sleep 8
+          curl -sf http://localhost:3000/api/v1/health | grep -q '"status":"ok"'
+          kill %1

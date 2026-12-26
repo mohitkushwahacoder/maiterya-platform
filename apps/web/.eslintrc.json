@@ -1,0 +1,9 @@
+const config = {
+  extends: ["next/core-web-vitals"],
+  rules: {
+    // migration-friendly while codebase matures
+    "@typescript-eslint/no-explicit-any": "error",
+    "react/no-unescaped-entities": "off",
+  },
+};
+export default config;
