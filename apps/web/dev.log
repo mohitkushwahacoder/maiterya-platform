@@ -18,3 +18,15 @@ https://nextjs.org/telemetry
  GET /verify/MAI-2026-000001 200 in 345ms (next.js: 304ms, application-code: 41ms)
  GET /verify/MAI-1900-000001 200 in 120ms (next.js: 6ms, application-code: 114ms)
  GET /verify/MAI-2026-000001 200 in 38ms (next.js: 1.1ms, application-code: 36ms)
+ GET / 200 in 52ms (next.js: 1.3ms, application-code: 51ms)
+⚠ Blocked cross-origin request to Next.js dev resource /__nextjs_font/geist-latin.woff2 from "preview-chat-3e295999-2cf1-4bb7-8947-e63d59c7a418.space-z.ai".
+Cross-origin access to Next.js dev resources is blocked by default for safety.
+
+To allow this host in development, add it to "allowedDevOrigins" in next.config.js and restart the dev server:
+
+// next.config.js
+module.exports = {
+  allowedDevOrigins: ['preview-chat-3e295999-2cf1-4bb7-8947-e63d59c7a418.space-z.ai'],
+}
+
+Read more: https://nextjs.org/docs/app/api-reference/config/next-config-js/allowedDevOrigins
