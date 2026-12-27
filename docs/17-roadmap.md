@@ -47,7 +47,7 @@
 
 Field reports + evidence (autosave, submit/return/approve); attendance; volunteer hours derivation; certificates (numbered + public verification); impact indicators/observations/verification; public impact dashboard from approved aggregates; in-app notifications; translation workflow tooling (request → translate → review).
 
-**Exit criteria:** a field activity flows report→approval→dashboard without manual data re-entry; certificate verifiable publicly.
+**Exit criteria:** a field activity flows report→approval→dashboard without manual data re-entry; certificate verifiable publicly. **Status (2026-12):** met — report→submit→approve issues a numbered certificate (`MAI-YYYY-NNNNNN`, sequential) which verifies publicly at `/verify/:certificateId` (page + `GET /api/v1/verify/:certificateId`), approval feeds the public impact dashboard, and `/app/my-certificates` + `GET /api/v1/users/me/certificates` serve the holder. Evidence uploads and PDF rendering of certificates remain in R4 hardening; translation workflow tooling is noted as deferred.
 
 ### R4 — Finance readiness & launch hardening (weeks 25–32)
 

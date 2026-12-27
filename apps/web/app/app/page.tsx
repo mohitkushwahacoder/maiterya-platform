@@ -42,6 +42,16 @@ export default async function WorkspacePage() {
             <p>Verified aggregates appear on the public dashboard after approval.</p>
             <p><Link href="/impact" className="text-link">Public dashboard →</Link></p>
           </div>
+          <div className="card">
+            <h2>My activity</h2>
+            <ul className="queue-list">
+              <li><Link href="/app/my-registrations" className="text-link">My registrations</Link></li>
+              <li><Link href="/app/my-certificates" className="text-link">My certificates</Link></li>
+            </ul>
+            <p className="text-small">
+              Certificates issue automatically when an approved field activity with your hours is approved.
+            </p>
+          </div>
           {reviewCapable ? (
             <div className="card">
               <h2>Volunteer applications</h2>

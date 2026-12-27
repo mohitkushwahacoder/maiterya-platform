@@ -5,20 +5,16 @@
 ▲ Next.js 16.5.3 (Turbopack)
 - Local:         http://localhost:3000
 - Network:       http://21.0.4.35:3000
-✓ Ready in 239ms
-✓ Running next.config.ts took 39ms
+✓ Ready in 237ms
+✓ Running next.config.ts took 36ms
+Attention: Next.js now collects completely anonymous telemetry regarding usage.
+This information is used to shape Next.js' roadmap and prioritize features.
+You can learn more, including how to opt-out if you'd not like to participate in this anonymous program, by visiting the following URL:
+https://nextjs.org/telemetry
 
- POST /api/v1/auth/login 200 in 197ms (next.js: 84ms, application-code: 114ms)
- POST /api/v1/auth/login 200 in 37ms (next.js: 1.1ms, application-code: 36ms)
- POST /api/v1/auth/login 200 in 36ms (next.js: 0.8ms, application-code: 35ms)
- GET /api/v1/admin/volunteer-applications 200 in 27ms (next.js: 21ms, application-code: 6ms)
- GET / 200 in 323ms (next.js: 105ms, application-code: 218ms)
- GET /programmes 200 in 43ms (next.js: 7ms, application-code: 36ms)
- GET /knowledge 200 in 79ms (next.js: 31ms, application-code: 49ms)
- GET /concerns 200 in 49ms (next.js: 5ms, application-code: 44ms)
- GET /get-involved/volunteer 200 in 32ms (next.js: 5ms, application-code: 27ms)
- GET /login 200 in 34ms (next.js: 5ms, application-code: 30ms)
- GET /api/v1/health 200 in 21ms (next.js: 18ms, application-code: 4ms)
- GET /api/v1/health 200 in 7ms (next.js: 1.7ms, application-code: 6ms)
- GET /api/v1/health 200 in 4ms (next.js: 1.0ms, application-code: 3ms)
- GET /knowledge/why-trees-matter 200 in 378ms (next.js: 329ms, application-code: 49ms)
+
+ GET / 200 in 330ms (next.js: 138ms, application-code: 193ms)
+ GET / 200 in 51ms (next.js: 1.1ms, application-code: 50ms)
+ GET /verify/MAI-2026-000001 200 in 345ms (next.js: 304ms, application-code: 41ms)
+ GET /verify/MAI-1900-000001 200 in 120ms (next.js: 6ms, application-code: 114ms)
+ GET /verify/MAI-2026-000001 200 in 38ms (next.js: 1.1ms, application-code: 36ms)

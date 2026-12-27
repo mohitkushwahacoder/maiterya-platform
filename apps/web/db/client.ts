@@ -266,6 +266,27 @@ CREATE TABLE IF NOT EXISTS help_contacts (
   when_hi TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS certificates (
+  id TEXT PRIMARY KEY,           -- public certificate id (MAI-YYYY-NNNNNN)
+  seq INTEGER NOT NULL UNIQUE,   -- sequential numbering (docs/06 §5.5)
+  user_id TEXT NOT NULL,
+  user_name TEXT NOT NULL,
+  project_id TEXT NOT NULL,
+  project_title TEXT NOT NULL,
+  activity_type TEXT NOT NULL,
+  activity_date TEXT NOT NULL,
+  hours REAL NOT NULL,           -- attendance-derived volunteer hours
+  issued_at TEXT NOT NULL,
+  issued_by TEXT NOT NULL,
+  issued_by_name TEXT NOT NULL,
+  revoked_at TEXT,
+  revoked_reason TEXT,
+  field_report_id TEXT NOT NULL,
+  UNIQUE (field_report_id, user_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_certificates_user ON certificates (user_id);
+
 CREATE INDEX IF NOT EXISTS idx_audit_at ON audit_log (at DESC);
 CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications (user_id);
 CREATE INDEX IF NOT EXISTS idx_field_reports_updated ON field_reports (updated_at DESC);

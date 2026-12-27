@@ -4,6 +4,7 @@ import {
   createFieldReport, listFieldReports, updateFieldReport, transitionFieldReport,
   audit, actorLabel,
 } from "@core/repos/platform";
+import { issueForFieldReport, type Certificate } from "@core/repos/certificates";
 import { can } from "@core/auth/permissions";
 import { rateLimit, tooMany } from "@core/http/rate-limit";
 import { parseBody, ok, serverError, notFound, badRequest } from "@core/http/respond";
@@ -131,5 +132,13 @@ export async function PUT(req: Request) {
       : badRequest(`Cannot ${action} a report in its current state.`);
   }
   audit(user, `field_report.${action}`, "field_report", id, `${actorLabel(user)} ${action}ed field report ${id}`);
-  return ok({ report: result.report });
+
+  // R3 exit criterion (docs/17): approval issues the participation
+  // certificate automatically — numbered, publicly verifiable (docs/06 §5.5).
+  let certificates: Certificate[] = [];
+  if (result.report.status === "approved") {
+    const outcome = issueForFieldReport(id, user);
+    certificates = outcome.issued;
+  }
+  return ok({ report: result.report, certificates });
 }
