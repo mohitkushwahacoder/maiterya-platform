@@ -23,10 +23,21 @@ export function AdminLayout({
   const canVolunteer = user.roles.some((r) =>
     ["district_coordinator", "state_coordinator", "programme_manager", "admin", "super_admin"].includes(r),
   );
+  const canConcern = user.roles.some((r) =>
+    ["district_coordinator", "state_coordinator", "programme_manager", "admin", "super_admin"].includes(r),
+  );
   const nav = [
     { href: "/app/admin", label: "Dashboard", key: "dashboard" },
     { href: "/app/admin/articles", label: "Articles", key: "articles" },
     ...(canVolunteer ? [{ href: "/app/admin/volunteers", label: "Volunteers", key: "volunteers" }] : []),
+    ...(canConcern ? [{ href: "/app/admin/concerns", label: "Concerns", key: "concerns" }] : []),
+    ...(canVolunteer ? [{ href: "/app/admin/impact", label: "Impact", key: "impact" }] : []),
+    ...(user.roles.some((r) => ["admin", "super_admin", "partnership_manager"].includes(r))
+      ? [{ href: "/app/admin/enquiries", label: "Enquiries", key: "enquiries" }] : []),
+    ...(user.roles.some((r) => ["admin", "super_admin"].includes(r))
+      ? [{ href: "/app/admin/users", label: "Users", key: "users" }] : []),
+    ...(user.roles.some((r) => ["admin", "super_admin", "safeguarding_officer", "finance_manager"].includes(r))
+      ? [{ href: "/app/admin/audit", label: "Audit trail", key: "audit" }] : []),
   ];
 
   return (

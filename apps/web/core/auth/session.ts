@@ -1,5 +1,6 @@
 import { hashPassword, generateSessionToken, hashSessionToken, verifyPassword, verifyTotp } from "@core/auth/crypto";
 import type { AuthUser } from "@core/auth/permissions";
+import type { RoleKey } from "../domain/enums";
 
 /* ── Session store seam (ADR-004: opaque tokens, DB-backed in production).
    Demo mode uses an in-process store; Postgres sessions table exists in the schema. ── */
@@ -12,7 +13,7 @@ interface DemoUser extends AuthUser {
 
 interface SessionRecord {
   tokenHash: string;
-  user: DemoUser;
+  user: AuthUser & { email?: string; passwordHash?: string; totpSecret?: string | null };
   expiresAt: number;
 }
 
@@ -56,16 +57,45 @@ const DEMO_USERS = new Map<string, DemoUser>([
 // expose password hashes through a typed view for login
 const demoLogin = (email: string) => DEMO_USERS.get(email);
 
+/** Password store for self-registered accounts (demo: same map as the registry). */
+const globalForCreds = globalThis as unknown as { __maiteryaCreds?: Map<string, string> };
+const credentials = (): Map<string, string> => (globalForCreds.__maiteryaCreds ??= new Map());
+
+export function storeCredential(email: string, password: string): void {
+  credentials().set(email.toLowerCase(), hashPassword(password));
+}
+
+// id lookup for self-registered accounts without importing platform.ts (cycle-free)
+const globalForReg = globalThis as unknown as { __maiteryaUsers?: Map<string, { id: string; email: string }> };
+const registeredUsers = (): Map<string, { id: string; email: string }> =>
+  (globalForReg.__maiteryaUsers ??= new Map());
+function findRegisteredUser(email: string): { id: string; email: string } | undefined {
+  return [...registeredUsers().values()].find((u) => u.email === email.toLowerCase());
+}
+
+function findLogin(email: string): { id: string; roles: RoleKey[]; scopes: { type: string }[]; passwordHash: string; mfa: boolean } | null {
+  const seeded = demoLogin(email);
+  if (seeded) return { id: seeded.id, roles: seeded.roles, scopes: seeded.scopes, passwordHash: seeded.passwordHash, mfa: seeded.roles.includes("admin") || seeded.roles.includes("super_admin") };
+  const hash = credentials().get(email);
+  if (hash) {
+    // self-registered account: reuse the users-registry record so ids (and
+    // notification routing) stay stable across logins
+    const rec = findRegisteredUser(email);
+    return { id: rec?.id ?? "u-" + email.replace(/[^a-z0-9]/gi, "").slice(0, 24), roles: ["volunteer"], scopes: [{ type: "global" }], passwordHash: hash, mfa: false };
+  }
+  return null;
+}
+
 export async function login(email: string, password: string, totpCode?: string) {
-  const user = demoLogin(email.toLowerCase().trim());
-  if (!user || !user.passwordHash) {
+  const found = findLogin(email.toLowerCase().trim());
+  if (!found || !found.passwordHash) {
     return { error: "invalid" as const };
   }
-  if (!verifyPassword(password, user.passwordHash)) {
+  if (!verifyPassword(password, found.passwordHash)) {
     return { error: "invalid" as const };
   }
   // MFA for admin-class (FR-AUTH-006): production enrolls TOTP; demo admin has a fixed secret
-  if (user.roles.includes("admin") || user.roles.includes("super_admin")) {
+  if (found.mfa) {
     if (!totpCode) return { error: "mfa_required" as const };
     if (!verifyTotp("JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP", totpCode)) {
       return { error: "mfa_invalid" as const };
@@ -73,12 +103,13 @@ export async function login(email: string, password: string, totpCode?: string) 
   }
   const token = generateSessionToken();
   const tokenHash = hashSessionToken(token);
+  const user: AuthUser & { email?: string } = { id: found.id, roles: found.roles, scopes: found.scopes as AuthUser["scopes"] };
   sessions.set(tokenHash, {
     tokenHash,
     user: { ...user, email },
     expiresAt: Date.now() + SESSION_TTL_MS,
   });
-  return { token, user: { id: user.id, roles: user.roles, scopes: user.scopes } };
+  return { token, user: { id: found.id, roles: found.roles, scopes: found.scopes as AuthUser["scopes"] } };
 }
 
 export async function resolveSession(token: string): Promise<AuthUser | null> {

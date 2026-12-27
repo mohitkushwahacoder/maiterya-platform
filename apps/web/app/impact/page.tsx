@@ -1,4 +1,5 @@
 import { repos } from "@core/repos/demo";
+import { publicImpactSummary } from "@core/repos/platform";
 import Link from "next/link";
 import type { Metadata } from "next";
 
@@ -10,9 +11,23 @@ export const metadata: Metadata = {
 
 export const dynamic = "force-dynamic";
 
-/** J9 — public dashboard renders only approved aggregates (FR-IMP-004). */
+/**
+ * J9 — public dashboard renders only approved aggregates (FR-IMP-004).
+ * CMS-verified aggregates (from the impact module) appear first; the seeded
+ * demo metrics fill the rest until observations replace them.
+ */
 export default async function ImpactPage() {
-  const metrics = await repos().content.impactMetrics();
+  const [seedMetrics, aggregates] = await Promise.all([
+    repos().content.impactMetrics(),
+    Promise.resolve(publicImpactSummary()),
+  ]);
+
+  const seenKeys = new Set(aggregates.map((a) => a.indicator.key));
+  const verifiedOutputs = aggregates.filter((a) => a.indicator.indicatorType === "output");
+  const verifiedOutcomes = aggregates.filter((a) => a.indicator.indicatorType === "outcome");
+  const seedOutputs = seedMetrics.filter((m) => m.indicatorType === "output" && !seenKeys.has(m.key));
+  const seedOutcomes = seedMetrics.filter((m) => m.indicatorType === "outcome" && !seenKeys.has(m.key));
+
   return (
     <section className="section">
       <div className="container">
@@ -25,7 +40,19 @@ export default async function ImpactPage() {
 
         <h2>Outputs</h2>
         <ul className="impact-grid">
-          {metrics.filter((m) => m.indicatorType === "output").map((m) => (
+          {verifiedOutputs.map((a, i) => (
+            <li key={"v-out-" + i} className="card impact-tile impact-large">
+              <span className="impact-value">{a.value.toLocaleString("en-IN")}</span>
+              <span className="impact-unit">{a.indicator.unit}</span>
+              <span className="impact-name">{a.indicator.nameEn}</span>
+              <span className="impact-meta">
+                <span className="impact-verified">✓ Verified</span>
+                <em>{a.period}</em>
+              </span>
+              <span lang="hi" className="impact-name-hi">{a.indicator.nameHi}</span>
+            </li>
+          ))}
+          {seedOutputs.map((m) => (
             <li key={m.key} className="card impact-tile impact-large">
               <span className="impact-value">{m.value.toLocaleString("en-IN")}</span>
               <span className="impact-unit">{m.unit}</span>
@@ -41,7 +68,17 @@ export default async function ImpactPage() {
 
         <h2>Outcomes</h2>
         <ul className="impact-grid">
-          {metrics.filter((m) => m.indicatorType === "outcome").map((m) => (
+          {verifiedOutcomes.map((a, i) => (
+            <li key={"v-outc-" + i} className="card impact-tile impact-large">
+              <span className="impact-value">{a.value.toLocaleString("en-IN")}{a.indicator.unit === "%" ? "%" : ""}</span>
+              <span className="impact-name">{a.indicator.nameEn}</span>
+              <span className="impact-meta">
+                <span className="impact-verified">✓ Verified</span>
+                <em>{a.period}</em>
+              </span>
+            </li>
+          ))}
+          {seedOutcomes.map((m) => (
             <li key={m.key} className="card impact-tile impact-large">
               <span className="impact-value">{m.value.toLocaleString("en-IN")}{m.unit === "%" ? "%" : ""}</span>
               <span className="impact-name">{m.nameEn}</span>

@@ -98,6 +98,7 @@ export const fieldReportSchema = z.object({
   activityDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   attendanceAdults: z.number().int().min(0).max(100000),
   attendanceChildren: z.number().int().min(0).max(100000),
+  volunteerHours: z.number().min(0).max(10000).optional(),
   narrative: trimmed(20, 5000),
 });
 

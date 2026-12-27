@@ -150,11 +150,16 @@ export interface IVolunteerApplicationsRepo {
 export interface IConcernsRepo {
   create(input: ConcernReportInput): Promise<ConcernRecord>;
   findByTicket(ticketNo: string): Promise<ConcernRecord | null>;
+  /** Review workflow (docs/06 §6.3): submitted → under_review → needs_info | assigned → action_recorded → closed. */
+  listAll(): Promise<ConcernRecord[]>;
+  updateStatus(id: string, status: string, note: string): Promise<ConcernRecord | null>;
 }
 
 export interface IEnquiriesRepo {
   create(input: EnquiryInput): Promise<EnquiryRecord>;
   listAll(): Promise<EnquiryRecord[]>;
+  /** Reviewer workflow (docs/06 §9): assign → respond → close with note trail. */
+  updateStatus(id: string, status: EnquiryRecord["status"], note: string): Promise<EnquiryRecord | null>;
 }
 
 export interface EventRegistrationRecord {
@@ -254,6 +259,17 @@ class ConcernsDemo implements IConcernsRepo {
   async findByTicket(ticketNo: string) {
     return this.rows.find((r) => r.ticketNo === ticketNo) ?? null;
   }
+  async listAll() {
+    // staff queue view; contact e-mail never rendered in list rows (docs/13 §4)
+    return this.rows.map((r) => ({ ...r, contactEmail: null }));
+  }
+  async updateStatus(id: string, status: string, note: string) {
+    void note; // resolution narrative goes to the audit trail at the API layer
+    const row = this.rows.find((r) => r.id === id);
+    if (!row) return null;
+    row.status = status;
+    return { ...row, contactEmail: null };
+  }
 }
 
 class EnquiriesDemo implements IEnquiriesRepo {
@@ -275,6 +291,13 @@ class EnquiriesDemo implements IEnquiriesRepo {
     return row;
   }
   async listAll() { return [...this.rows]; }
+  async updateStatus(id: string, status: EnquiryRecord["status"], note: string) {
+    void note; // note trail is audit-logged at the API layer (docs/16 §3.7)
+    const row = this.rows.find((r) => r.id === id);
+    if (!row) return null;
+    row.status = status;
+    return { ...row };
+  }
 }
 
 class EventRegistrationsDemo implements IEventRegistrationsRepo {

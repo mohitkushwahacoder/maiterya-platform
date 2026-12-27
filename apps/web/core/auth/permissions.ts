@@ -17,6 +17,7 @@ export type Capability =
   | "impact.observation.submit"
   | "impact.verify"
   | "enquiry.manage"
+  | "concern.review"
   | "institution.manage"
   | "donations.manage"
   | "reconciliation.manage"
@@ -45,6 +46,7 @@ export const ROLE_CAPABILITIES: Record<Capability, RoleKey[]> = {
   "impact.observation.submit": ["field_worker", "district_coordinator", "state_coordinator", "programme_manager"],
   "impact.verify": ["district_coordinator", "state_coordinator", "programme_manager", "super_admin"],
   "enquiry.manage": ["partnership_manager", "admin", "super_admin"],
+  "concern.review": ["district_coordinator", "state_coordinator", "programme_manager", "admin", "super_admin"],
   "institution.manage": ["partnership_manager", "admin", "super_admin"],
   "donations.manage": ["finance_manager"],
   "reconciliation.manage": ["finance_manager"],

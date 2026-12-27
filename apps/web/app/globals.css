@@ -275,6 +275,31 @@ p {
   gap: 0.5rem;
   margin-block: 1.25rem;
 }
+/* inline action bar inside table rows (queue pages) */
+.queue-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+  max-width: 460px;
+}
+.queue-actions select,
+.queue-actions input {
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--color-line);
+  border-radius: 0.4rem;
+  font-size: 0.85rem;
+  background: #fff;
+  font-family: inherit;
+}
+.queue-actions input {
+  flex: 1 1 140px;
+  min-width: 0;
+}
+.stat-inline {
+  font-weight: 800;
+  color: var(--color-earth);
+}
 .status-chip {
   display: inline-flex;
   padding: 0.2rem 0.6rem;
