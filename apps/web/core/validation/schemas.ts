@@ -101,6 +101,51 @@ export const fieldReportSchema = z.object({
   narrative: trimmed(20, 5000),
 });
 
+/* ── Article CMS schemas (content workflow, docs/07) ── */
+
+const blockText = trimmed(1, 4000);
+
+export const articleBlockSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("paragraph"), text: blockText }),
+  z.object({ kind: z.literal("heading"), text: trimmed(2, 160) }),
+  z.object({ kind: z.literal("list"), items: z.array(blockText).min(1).max(15) }),
+  z.object({
+    kind: z.literal("callout"),
+    variant: z.enum(["info", "warn"]),
+    title: trimmed(2, 160).optional(),
+    text: blockText,
+  }),
+]);
+export type ArticleBlockInput = z.infer<typeof articleBlockSchema>;
+
+export const articleCreateSchema = z.object({
+  title: trimmed(4, 160),
+  slug: z
+    .string()
+    .trim()
+    .regex(/^[a-z0-9-]*$/, "slug: lowercase letters, digits and hyphens only")
+    .max(80)
+    .optional()
+    .or(z.literal("")),
+  titleHi: trimmed(2, 200).optional().or(z.literal("")),
+  excerpt: trimmed(20, 400),
+  excerptHi: trimmed(10, 600).optional().or(z.literal("")),
+  category: z.enum(["environment", "rights", "education", "health", "how-to", "research"]),
+  missionArea: z.enum(["climate", "child_rights"]),
+  safetyCritical: z.boolean().default(false),
+  body: z.array(articleBlockSchema).min(1).max(60),
+  bodyHi: z.array(articleBlockSchema).max(60).optional().nullable(),
+});
+export type ArticleCreateInputApi = z.infer<typeof articleCreateSchema>;
+
+export const articleUpdateSchema = articleCreateSchema.partial();
+export type ArticleUpdateInputApi = z.infer<typeof articleUpdateSchema>;
+
+export const articleTransitionSchema = z.object({
+  action: z.enum(["submit", "approve", "return", "publish", "unpublish"]),
+  note: trimmed(0, 2000).optional().or(z.literal("")),
+});
+
 /* ── API error envelope (docs/12 §3) ── */
 
 export function apiError(code: string, message: string, requestId?: string) {

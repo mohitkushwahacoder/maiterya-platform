@@ -37,6 +37,20 @@ const DEMO_USERS = new Map<string, DemoUser>([
       roles: ["programme_manager"], scopes: [{ type: "global" }], totpSecret: null,
     },
   ],
+  [
+    "writer@maiterya.example",
+    {
+      id: "u-writer", email: "writer@maiterya.example", passwordHash: hashPassword("ChangeMe!Writer123"),
+      roles: ["content_editor"], scopes: [{ type: "global" }], totpSecret: null,
+    },
+  ],
+  [
+    "contentreview@maiterya.example",
+    {
+      id: "u-crev", email: "contentreview@maiterya.example", passwordHash: hashPassword("ChangeMe!CReview123"),
+      roles: ["content_reviewer"], scopes: [{ type: "global" }], totpSecret: null,
+    },
+  ],
 ]);
 
 // expose password hashes through a typed view for login

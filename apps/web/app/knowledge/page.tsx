@@ -1,4 +1,4 @@
-import { repos } from "@core/repos/demo";
+import { ArticlesDemo } from "@core/repos/articles";
 import Link from "next/link";
 import type { Metadata } from "next";
 
@@ -9,6 +9,17 @@ export const metadata: Metadata = {
 
 export const dynamic = "force-dynamic";
 
+const articles = new ArticlesDemo();
+
+const CATEGORY_LABEL: Record<string, string> = {
+  environment: "Environment",
+  rights: "Rights",
+  education: "Education",
+  health: "Health",
+  "how-to": "How-to",
+  research: "Research",
+};
+
 export default async function KnowledgePage({
   searchParams,
 }: {
@@ -16,14 +27,17 @@ export default async function KnowledgePage({
 }) {
   const { q } = await searchParams;
   const query = (q ?? "").trim().toLowerCase();
-  const all = await repos().content.knowledgeArticles();
-  const articles = query
+  const all = (await articles.list({ status: ["published"] })).sort((a, b) =>
+    (a.publishedAt ?? a.updatedAt) < (b.publishedAt ?? b.updatedAt) ? 1 : -1,
+  );
+  const articlesList = query
     ? all.filter(
         (a) =>
           a.title.toLowerCase().includes(query) ||
           a.excerpt.toLowerCase().includes(query) ||
           (a.titleHi ?? "").includes(query) ||
-          a.category.toLowerCase().includes(query),
+          a.category.toLowerCase().includes(query) ||
+          a.body.some((b) => "text" in b && b.text.toLowerCase().includes(query)),
       )
     : all;
 
@@ -50,29 +64,30 @@ export default async function KnowledgePage({
 
         {query ? (
           <p className="text-small">
-            {articles.length === 0
+            {articlesList.length === 0
               ? `No results for “${q}”.`
-              : `${articles.length} result(s) for “${q}”.`}
+              : `${articlesList.length} result(s) for “${q}”.`}
           </p>
         ) : null}
 
-        {articles.length === 0 ? (
+        {articlesList.length === 0 ? (
           <div className="empty-state">
             <p>Try a different search or browse the categories.</p>
           </div>
         ) : (
           <ul className="card-list">
-            {articles.map((a) => (
-              <li key={a.id} className="card">
+            {articlesList.map((a) => (
+              <li key={a.id} className="card article-card">
                 <div className="project-meta">
                   <span className={`chip ${a.missionArea === "climate" ? "chip-climate" : "chip-child-rights"}`}>
-                    {a.category}
+                    {CATEGORY_LABEL[a.category] ?? a.category}
                   </span>
-                  <span className="project-place">
-                    {a.localeAvailable.includes("hi") ? "English · हिन्दी" : "English"}
-                  </span>
+                  {a.safetyCritical ? (
+                    <span className="status-chip status-warn">Safety-critical</span>
+                  ) : null}
                 </div>
                 <h2>{a.title}</h2>
+                {a.titleHi ? <p lang="hi" className="text-small">{a.titleHi}</p> : null}
                 <p>{a.excerpt}</p>
                 <Link href={`/knowledge/${a.slug}`} className="text-link">Read →</Link>
               </li>

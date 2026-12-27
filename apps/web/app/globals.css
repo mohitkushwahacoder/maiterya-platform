@@ -80,6 +80,10 @@ html[lang="hi"] body {
 .section {
   padding-block: clamp(2.5rem, 6vw, 4.5rem);
 }
+/* hero sections define their own padding; plain sections share one rhythm */
+.hero + .section {
+  padding-top: clamp(2rem, 5vw, 3.5rem);
+}
 .section-head {
   margin-bottom: 1.5rem;
   max-width: 62ch;
@@ -628,6 +632,12 @@ form .btn {
 }
 
 /* ─────────────── header ─────────────── */
+.site-header .header-inner,
+.site-header .container {
+  /* the header row needs ~1330px content width for brand + 10-item nav + CTAs */
+  max-width: 1400px;
+  padding-inline: clamp(0.75rem, 1.5vw, 1.5rem);
+}
 .site-header {
   position: sticky;
   top: 0;
@@ -636,9 +646,9 @@ form .btn {
   z-index: 50;
   padding-block: 0.6rem;
 }
-.site-header .container {
+.site-header .header-inner {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 0.75rem 1.25rem;
   align-items: center;
 }
@@ -649,6 +659,7 @@ form .btn {
   text-decoration: none;
   color: var(--color-ink);
   letter-spacing: 0.12em;
+  flex-shrink: 0;
 }
 .brand-mark {
   display: grid;
@@ -667,17 +678,25 @@ form .btn {
 }
 .nav-primary {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.15rem 0.9rem;
-  font-size: 0.92rem;
-  flex: 1 1 320px;
-  justify-content: center;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  gap: 0.15rem 0.5rem;
+  font-size: 0.86rem;
+  flex: 1 1 auto;
+  min-width: 0;
+  justify-content: flex-start;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.nav-primary::-webkit-scrollbar {
+  display: none;
 }
 .nav-primary a {
   color: var(--color-ink);
   text-decoration: none;
-  padding: 0.25rem 0.2rem;
+  padding: 0.25rem 0.1rem;
   border-radius: 0.35rem;
+  white-space: nowrap;
 }
 .nav-primary a:hover {
   color: var(--color-earth-dark);
@@ -685,13 +704,31 @@ form .btn {
 }
 .header-actions {
   display: flex;
-  gap: 0.6rem;
+  gap: 0.5rem;
   align-items: center;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  flex-shrink: 0;
+}
+/* the two CTA buttons are the priority actions; make them compact enough
+   to share a 1120px row with the full nav */
+.header-actions .btn-sm {
+  padding: 0.4rem 0.7rem;
+  font-size: 0.85rem;
+  letter-spacing: 0.01em;
 }
 .header-actions .btn {
   padding: 0.45rem 0.9rem;
   font-size: 0.88rem;
+}
+.nav-login {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--color-ink);
+  text-decoration: none;
+  padding: 0.3rem 0.2rem;
+}
+.nav-login:hover {
+  color: var(--color-earth-dark);
 }
 .lang-switch {
   padding: 0.4rem 0.75rem;
@@ -705,6 +742,37 @@ form .btn {
 .lang-switch:hover {
   border-color: var(--color-earth);
   color: var(--color-earth-dark);
+}
+.nav-toggle {
+  display: none;
+  padding: 0.45rem 0.9rem;
+  border: 1px solid var(--color-line);
+  border-radius: 0.5rem;
+  background: #fff;
+  font: inherit;
+  font-weight: 700;
+  font-size: 0.88rem;
+  color: var(--color-ink);
+  cursor: pointer;
+}
+.nav-drawer {
+  border-top: 1px solid var(--color-line);
+  background: #fff;
+  padding-block: 0.75rem;
+}
+.nav-drawer nav {
+  display: grid;
+  gap: 0.35rem;
+}
+.nav-drawer a {
+  color: var(--color-ink);
+  text-decoration: none;
+  font-size: 0.95rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.5rem;
+}
+.nav-drawer a:hover {
+  background: var(--color-earth-light);
 }
 
 /* ─────────────── footer ─────────────── */
@@ -787,7 +855,271 @@ code {
   font-size: 0.85em;
 }
 
+/* ─────────────── article body (knowledge) ─────────────── */
+.article-body {
+  margin-top: 1.5rem;
+}
+.article-body h2 {
+  margin-top: 2rem;
+}
+.article-list {
+  margin: 0.75rem 0;
+  padding-left: 1.25rem;
+  display: grid;
+  gap: 0.4rem;
+}
+.article-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  margin-block: 1rem 0;
+}
+.article-card h2 {
+  margin-top: 0.4rem;
+}
+
+/* ─────────────── admin tables (CMS list) ─────────────── */
+.table-wrap {
+  overflow-x: auto;
+  margin-block: 1.25rem;
+}
+table.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #fff;
+  border: 1px solid var(--color-line);
+  border-radius: 0.9rem;
+  overflow: hidden;
+  font-size: 0.92rem;
+}
+.data-table th,
+.data-table td {
+  text-align: left;
+  padding: 0.65rem 0.9rem;
+  border-bottom: 1px solid var(--color-line);
+  vertical-align: top;
+}
+.data-table th {
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-muted);
+  background: #fafaf7;
+  white-space: nowrap;
+}
+.data-table tr:last-child td {
+  border-bottom: 0;
+}
+.data-table td.actions {
+  white-space: nowrap;
+}
+
+/* status chips for the CMS workflow */
+.status-chip.status-draft {
+  background: var(--color-status-neutral);
+}
+.status-chip.status-in_review {
+  background: var(--color-status-warn);
+}
+.status-chip.status-returned {
+  background: var(--color-status-danger);
+}
+.status-chip.status-approved {
+  background: var(--color-status-ok);
+}
+.status-chip.status-scheduled {
+  background: var(--color-status-warn);
+}
+.status-chip.status-published {
+  background: var(--color-earth);
+}
+.status-chip.status-archived {
+  background: var(--color-muted);
+}
+
+/* ─────────────── admin layout ─────────────── */
+.admin-layout {
+  display: grid;
+  grid-template-columns: 220px 1fr;
+  gap: 2rem;
+  align-items: start;
+}
+.admin-side nav {
+  display: grid;
+  gap: 0.25rem;
+  position: sticky;
+  top: 5rem;
+}
+.admin-side a {
+  display: block;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.5rem;
+  text-decoration: none;
+  color: var(--color-ink);
+  font-weight: 600;
+  font-size: 0.92rem;
+}
+.admin-side a:hover {
+  background: var(--color-earth-light);
+}
+.admin-side a[aria-current="page"] {
+  background: var(--color-earth);
+  color: #fff;
+}
+.admin-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1.25rem;
+}
+.admin-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin-block: 1rem;
+}
+.filter-chip {
+  border: 1px solid var(--color-line);
+  background: #fff;
+  border-radius: 999px;
+  padding: 0.3rem 0.85rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--color-ink);
+  text-decoration: none;
+  cursor: pointer;
+}
+.filter-chip[aria-pressed="true"],
+.filter-chip:hover {
+  background: var(--color-earth-light);
+  border-color: var(--color-earth);
+}
+
+/* ─────────────── editor (writer-friendly) ─────────────── */
+.editor-block {
+  border: 1px solid var(--color-line);
+  border-radius: 0.7rem;
+  padding: 0.85rem 1rem;
+  margin-block: 0.6rem;
+  background: #fff;
+}
+.editor-block-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+.editor-block-head .kind {
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-earth-dark);
+}
+.editor-block textarea {
+  width: 100%;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid var(--color-line);
+  border-radius: 0.5rem;
+  font: inherit;
+  resize: vertical;
+  min-height: 2.6rem;
+}
+.editor-block .items textarea {
+  min-height: 2.2rem;
+  margin-block: 0.25rem;
+}
+.block-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-block: 0.75rem;
+}
+.btn-sm {
+  padding: 0.4rem 0.8rem;
+  font-size: 0.85rem;
+}
+.btn-ghost {
+  background: transparent;
+  color: var(--color-muted);
+  border-color: var(--color-line);
+}
+.btn-ghost:hover {
+  color: var(--color-ink);
+  border-color: var(--color-muted);
+}
+.btn-danger {
+  background: transparent;
+  color: var(--color-status-danger);
+  border-color: var(--color-status-danger);
+}
+.btn-danger:hover {
+  background: var(--color-status-danger);
+  color: #fff;
+}
+.save-bar {
+  position: sticky;
+  bottom: 0;
+  background: var(--color-warmwhite);
+  border-top: 1px solid var(--color-line);
+  padding-block: 0.85rem 1rem;
+  margin-top: 1.5rem;
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  align-items: center;
+  z-index: 10;
+}
+.msg-ok {
+  background: var(--color-status-ok);
+  color: #fff;
+  padding: 0.6rem 0.9rem;
+  border-radius: 0.55rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.help-text {
+  font-size: 0.82rem;
+  color: var(--color-muted);
+  margin: 0.25rem 0 0;
+}
+
+@media (max-width: 900px) {
+  .admin-layout {
+    grid-template-columns: 1fr;
+  }
+  .admin-side nav {
+    position: static;
+    flex-direction: row;
+    display: flex;
+    flex-wrap: wrap;
+  }
+}
+
 /* ─────────────── responsive ─────────────── */
+/* narrow desktop/tablet: replace the inline nav with the drawer — a 10-item
+   nav cannot fit beside brand+CTAs below ~1440px, so the menu button takes over */
+@media (max-width: 1440px) {
+  .nav-primary {
+    display: none;
+  }
+  .nav-toggle {
+    display: inline-flex;
+    align-items: center;
+  }
+}
+@media (max-width: 1500px) {
+  .nav-login,
+  .lang-switch {
+    display: none;
+  }
+}
 @media (max-width: 720px) {
   .grid-2,
   .grid-3,
@@ -798,10 +1130,10 @@ code {
     flex-direction: column;
     gap: 0.75rem;
   }
-  .nav-primary {
-    justify-content: flex-start;
+  .header-actions .btn {
+    display: none; /* CTAs live in the drawer on phones */
   }
-  .site-header .container {
+  .site-header .header-inner {
     justify-content: space-between;
   }
 }

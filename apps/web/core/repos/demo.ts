@@ -470,22 +470,9 @@ export interface Repos {
 }
 
 export function createRepos(): Repos {
-  const hasDb = !!process.env.DATABASE_URL;
-  if (hasDb) {
-    // lazy require to keep the demo path dependency-free
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const pg = globalThis as Record<string, unknown>;
-    if (pg.__pgRepos) return pg.__pgRepos as Repos;
-    try {
-      // eslint-disable-next-line @typescript-eslint/no-require-imports
-      const { createPgRepos } = require("./repo-pg") as { createPgRepos: () => Repos };
-      const repos = createPgRepos();
-      (globalThis as Record<string, unknown>).__pgRepos = repos;
-      return repos;
-    } catch {
-      // fall through to demo if driver/migration unavailable
-    }
-  }
+  // Postgres-backed repositories (repo-pg.ts) are a documented seam (docs/10 §2),
+  // not yet implemented — DATABASE_URL is ignored and demo repos are used until then.
+  // Wire-up will happen as a static import selected at build time, not a runtime require.
   return {
     volunteerApplications: new VolunteerApplicationsDemo(),
     concerns: new ConcernsDemo(),

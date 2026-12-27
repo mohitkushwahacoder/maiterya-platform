@@ -47,8 +47,14 @@ export async function parseBody<S>(
   const parsed = schema.safeParse(raw);
   if (!parsed.success) {
     const first = parsed.error.issues[0];
-    const where = first?.path?.length ? ` (at ${String(first.path[0])})` : "";
-    return { response: badRequest(first?.message ?? "Invalid input." + where, requestId) };
+    // writer-friendly wording: map zod length jargon to plain guidance
+    const rawMsg = first?.message ?? "Invalid input.";
+    const field = first?.path?.length ? String(first.path[0]) : "field";
+    const plain = /Too big.*string/.test(rawMsg)
+      ? `Too long — the ${field} allows ${rawMsg.match(/<=\s*\d+/)?.[0]?.replace(/<=\s*/, "up to ") ?? "fewer"} characters.`
+      : rawMsg;
+    const where = first?.path?.length ? ` (at ${field})` : "";
+    return { response: badRequest(plain + where, requestId) };
   }
   return { data: parsed.data, requestId };
 }
