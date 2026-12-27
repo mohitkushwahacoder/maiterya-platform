@@ -1,12 +1,13 @@
 import { randomUUID, randomInt } from "node:crypto";
+import { st } from "@db/client";
 import type { VolunteerApplicationInput } from "../validation/schemas";
 import type { EnquiryInput } from "../validation/schemas";
 import type { ConcernReportInput } from "../validation/schemas";
 
 /* ── Repository seam (docs/10 §2): core/ never touches transport or DB drivers.
-   Demo repositories (in-memory) run when no DATABASE_URL is configured, so the
-   app builds and serves without a live Postgres. Postgres-backed repositories
-   attach at the same interface when DATABASE_URL is set (see repo-pg.ts). ── */
+   SQLite-backed repositories run by default (ADR-003 amendment: interim platform
+   store ahead of the Postgres migration). repo-pg.ts will attach at these same
+   interfaces when DATABASE_URL is set. ── */
 
 export interface VolunteerApplication {
   id: string;
@@ -191,298 +192,226 @@ export interface IContentRepo {
   helpContacts(): Promise<HelpContact[]>;
 }
 
-/* ────────────────── demo (in-memory) implementations ────────────────── */
+/* ────────────────── SQLite implementations ────────────────── */
 
 const nowIso = () => new Date().toISOString();
 
-class VolunteerApplicationsDemo implements IVolunteerApplicationsRepo {
-  private rows: VolunteerApplication[] = [];
+interface ApplicationRow {
+  id: string; name: string; email: string; phone: string | null; state_id: string;
+  district_id: string | null; city: string | null; interests: string; availability: string;
+  preferred_mode: string; skills: string | null; source: string | null; consent_version: string;
+  submitted_at: string; status: string; review_note: string | null; decided_at: string | null;
+}
+
+const APP_COLS = `id, name, email, phone, state_id AS stateId, district_id AS districtId, city,
+  interests, availability, preferred_mode AS preferredMode, skills, source, consent_version AS consentVersion,
+  submitted_at AS submittedAt, status, review_note AS reviewNote, decided_at AS decidedAt`;
+
+const rowToApplication = (r: ApplicationRow): VolunteerApplication => ({
+  id: r.id, name: r.name, email: r.email, phone: r.phone, stateId: r.state_id,
+  districtId: r.district_id, city: r.city, interests: JSON.parse(r.interests) as string[],
+  availability: r.availability, preferredMode: r.preferred_mode, skills: r.skills, source: r.source,
+  consentVersion: r.consent_version, submittedAt: r.submitted_at,
+  status: r.status as VolunteerApplication["status"], reviewNote: r.review_note, decidedAt: r.decided_at,
+});
+
+class VolunteerApplicationsSqlite implements IVolunteerApplicationsRepo {
   async create(input: VolunteerApplicationInput) {
-    const row: VolunteerApplication = {
-      id: randomUUID(),
-      name: input.name,
-      email: input.email,
-      phone: input.phone || null,
-      stateId: input.stateId,
-      districtId: input.districtId || null,
-      city: input.city || null,
-      interests: [...input.interests],
-      availability: input.availability,
-      preferredMode: input.preferredMode,
-      skills: input.skills || null,
-      source: input.source || null,
-      consentVersion: "v1",
-      submittedAt: nowIso(),
-      status: "submitted",
-      reviewNote: null,
-      decidedAt: null,
-    };
-    this.rows.push(row);
-    return row;
+    const id = randomUUID();
+    st(
+      `INSERT INTO volunteer_applications (id, name, email, phone, state_id, district_id, city, interests,
+         availability, preferred_mode, skills, source, consent_version, submitted_at, status, review_note, decided_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'v1', ?, 'submitted', NULL, NULL)`,
+    ).run(
+      id, input.name, input.email, input.phone || null, input.stateId, input.districtId || null,
+      input.city || null, JSON.stringify([...input.interests]), input.availability, input.preferredMode,
+      input.skills || null, input.source || null, nowIso(),
+    );
+    return rowToApplication(st(`SELECT ${APP_COLS} FROM volunteer_applications WHERE id = ?`).get(id) as ApplicationRow);
   }
-  async listAll() { return [...this.rows]; }
+  async listAll() {
+    return (st(`SELECT ${APP_COLS} FROM volunteer_applications ORDER BY submitted_at DESC, rowid DESC`).all() as ApplicationRow[])
+      .map(rowToApplication);
+  }
   async review(id: string, action: "approve" | "decline" | "request_info", note: string) {
-    const row = this.rows.find((r) => r.id === id);
+    const row = st(`SELECT ${APP_COLS} FROM volunteer_applications WHERE id = ?`).get(id) as ApplicationRow | undefined;
     if (!row) return null;
+    const rec = rowToApplication(row);
     // status machine (docs/07 J5): submitted→under_review→approve/decline/info_requested
-    if (row.status === "submitted") row.status = "under_review";
-    if (action === "approve") row.status = "approved";
-    if (action === "decline") row.status = "declined";
-    if (action === "request_info") row.status = "info_requested";
-    row.reviewNote = note || null;
-    row.decidedAt = nowIso();
-    return row;
+    let status = rec.status;
+    if (status === "submitted") status = "under_review";
+    if (action === "approve") status = "approved";
+    if (action === "decline") status = "declined";
+    if (action === "request_info") status = "info_requested";
+    st(`UPDATE volunteer_applications SET status = ?, review_note = ?, decided_at = ? WHERE id = ?`)
+      .run(status, note || null, nowIso(), id);
+    return rowToApplication(st(`SELECT ${APP_COLS} FROM volunteer_applications WHERE id = ?`).get(id) as ApplicationRow);
   }
 }
 
-class ConcernsDemo implements IConcernsRepo {
-  private rows: ConcernRecord[] = [];
+interface ConcernRow {
+  id: string; ticket_no: string; category: string; description: string; state_id: string;
+  district_id: string | null; locality: string | null; observed_on: string;
+  contact_email: string | null; status: string; submitted_at: string;
+}
+
+const CONCERN_COLS = `id, ticket_no AS ticketNo, category, description, state_id AS stateId,
+  district_id AS districtId, locality, observed_on AS observedOn, contact_email AS contactEmail,
+  status, submitted_at AS submittedAt`;
+
+const rowToConcern = (r: ConcernRow): ConcernRecord => ({
+  id: r.id, ticketNo: r.ticket_no, category: r.category as ConcernRecord["category"],
+  description: r.description, stateId: r.state_id, districtId: r.district_id, locality: r.locality,
+  observedOn: r.observed_on, contactEmail: r.contact_email, status: r.status, submittedAt: r.submitted_at,
+});
+
+class ConcernsSqlite implements IConcernsRepo {
   async create(input: ConcernReportInput) {
     const year = new Date().getFullYear();
     const ticketNo = `ECD-${year}-${String(randomInt(100000, 999999))}`;
-    const row: ConcernRecord = {
-      id: randomUUID(),
-      ticketNo,
-      category: input.category,
-      description: input.description,
-      stateId: input.stateId,
-      districtId: input.districtId || null,
-      locality: input.locality || null,
-      observedOn: input.observedOn,
-      contactEmail: input.contactEmail || null,
-      status: "submitted",
-      submittedAt: nowIso(),
-    };
-    this.rows.push(row);
-    return row;
+    const id = randomUUID();
+    st(
+      `INSERT INTO environmental_concerns (id, ticket_no, category, description, state_id, district_id,
+         locality, observed_on, contact_email, status, submitted_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'submitted', ?)`,
+    ).run(
+      id, ticketNo, input.category, input.description, input.stateId, input.districtId || null,
+      input.locality || null, input.observedOn, input.contactEmail || null, nowIso(),
+    );
+    return rowToConcern(st(`SELECT ${CONCERN_COLS} FROM environmental_concerns WHERE id = ?`).get(id) as ConcernRow);
   }
   async findByTicket(ticketNo: string) {
-    return this.rows.find((r) => r.ticketNo === ticketNo) ?? null;
+    const row = st(`SELECT ${CONCERN_COLS} FROM environmental_concerns WHERE ticket_no = ?`).get(ticketNo) as ConcernRow | undefined;
+    return row ? rowToConcern(row) : null;
   }
   async listAll() {
     // staff queue view; contact e-mail never rendered in list rows (docs/13 §4)
-    return this.rows.map((r) => ({ ...r, contactEmail: null }));
+    return (st(`SELECT ${CONCERN_COLS} FROM environmental_concerns ORDER BY submitted_at DESC, rowid DESC`).all() as ConcernRow[])
+      .map(rowToConcern)
+      .map((r) => ({ ...r, contactEmail: null }));
   }
   async updateStatus(id: string, status: string, note: string) {
     void note; // resolution narrative goes to the audit trail at the API layer
-    const row = this.rows.find((r) => r.id === id);
+    const row = st(`SELECT ${CONCERN_COLS} FROM environmental_concerns WHERE id = ?`).get(id) as ConcernRow | undefined;
     if (!row) return null;
-    row.status = status;
-    return { ...row, contactEmail: null };
+    st(`UPDATE environmental_concerns SET status = ? WHERE id = ?`).run(status, id);
+    const fresh = st(`SELECT ${CONCERN_COLS} FROM environmental_concerns WHERE id = ?`).get(id) as ConcernRow;
+    return { ...rowToConcern(fresh), contactEmail: null };
   }
 }
 
-class EnquiriesDemo implements IEnquiriesRepo {
-  private rows: EnquiryRecord[] = [];
+interface EnquiryRow {
+  id: string; enquiry_type: string; from_name: string; from_email: string; from_phone: string | null;
+  organisation: string | null; state_id: string | null; message: string; status: string; submitted_at: string;
+}
+
+const ENQ_COLS = `id, enquiry_type AS enquiryType, from_name AS fromName, from_email AS fromEmail,
+  from_phone AS fromPhone, organisation, state_id AS stateId, message, status, submitted_at AS submittedAt`;
+
+const rowToEnquiry = (r: EnquiryRow): EnquiryRecord => ({
+  id: r.id, enquiryType: r.enquiry_type as EnquiryRecord["enquiryType"], fromName: r.from_name,
+  fromEmail: r.from_email, fromPhone: r.from_phone, organisation: r.organisation, stateId: r.state_id,
+  message: r.message, status: r.status as EnquiryRecord["status"], submittedAt: r.submitted_at,
+});
+
+class EnquiriesSqlite implements IEnquiriesRepo {
   async create(input: EnquiryInput) {
-    const row: EnquiryRecord = {
-      id: randomUUID(),
-      enquiryType: input.enquiryType,
-      fromName: input.fromName,
-      fromEmail: input.fromEmail,
-      fromPhone: input.fromPhone || null,
-      organisation: input.organisation || null,
-      stateId: input.stateId || null,
-      message: input.message,
-      status: "new",
-      submittedAt: nowIso(),
-    };
-    this.rows.push(row);
-    return row;
+    const id = randomUUID();
+    st(
+      `INSERT INTO enquiries (id, enquiry_type, from_name, from_email, from_phone, organisation, state_id, message, status, submitted_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'new', ?)`,
+    ).run(
+      id, input.enquiryType, input.fromName, input.fromEmail, input.fromPhone || null,
+      input.organisation || null, input.stateId || null, input.message, nowIso(),
+    );
+    return rowToEnquiry(st(`SELECT ${ENQ_COLS} FROM enquiries WHERE id = ?`).get(id) as EnquiryRow);
   }
-  async listAll() { return [...this.rows]; }
-  async updateStatus(id: string, status: EnquiryRecord["status"], note: string) {
+  async listAll() {
+    return (st(`SELECT ${ENQ_COLS} FROM enquiries ORDER BY submitted_at DESC, rowid DESC`).all() as EnquiryRow[])
+      .map(rowToEnquiry);
+  }  async updateStatus(id: string, status: EnquiryRecord["status"], note: string) {
     void note; // note trail is audit-logged at the API layer (docs/16 §3.7)
-    const row = this.rows.find((r) => r.id === id);
+    const row = st(`SELECT ${ENQ_COLS} FROM enquiries WHERE id = ?`).get(id) as EnquiryRow | undefined;
     if (!row) return null;
-    row.status = status;
-    return { ...row };
+    st(`UPDATE enquiries SET status = ? WHERE id = ?`).run(status, id);
+    return rowToEnquiry(st(`SELECT ${ENQ_COLS} FROM enquiries WHERE id = ?`).get(id) as EnquiryRow);
   }
 }
 
-class EventRegistrationsDemo implements IEventRegistrationsRepo {
-  private rows: EventRegistrationRecord[] = [];
+interface RegistrationRow {
+  id: string; event_id: string; event_slug: string; user_id: string; registered_at: string;
+}
+
+const REG_COLS = `id, event_id AS eventId, event_slug AS eventSlug, user_id AS userId, registered_at AS registeredAt`;
+
+const rowToRegistration = (r: RegistrationRow): EventRegistrationRecord => ({
+  id: r.id, eventId: r.event_id, eventSlug: r.event_slug, userId: r.user_id, registeredAt: r.registered_at,
+});
+
+class EventRegistrationsSqlite implements IEventRegistrationsRepo {
   async register(userId: string, event: PublicEvent) {
-    const duplicate = this.rows.some((r) => r.eventId === event.id && r.userId === userId);
+    const duplicate = st(`SELECT id FROM event_registrations WHERE event_id = ? AND user_id = ?`).get(event.id, userId);
     if (duplicate) return { ok: false as const, reason: "duplicate" as const };
-    if (event.capacity !== null && this.rows.filter((r) => r.eventId === event.id).length >= event.capacity) {
-      return { ok: false as const, reason: "full" as const };
+    if (event.capacity !== null) {
+      const n = st(`SELECT COUNT(*) AS n FROM event_registrations WHERE event_id = ?`).get(event.id) as { n: number };
+      if (n.n >= event.capacity) return { ok: false as const, reason: "full" as const };
     }
-    const registration: EventRegistrationRecord = {
-      id: randomUUID(),
-      eventId: event.id,
-      eventSlug: event.slug,
-      userId,
-      registeredAt: nowIso(),
-    };
-    this.rows.push(registration);
-    return { ok: true as const, registration };
+    const id = randomUUID();
+    st(
+      `INSERT INTO event_registrations (id, event_id, event_slug, user_id, registered_at) VALUES (?, ?, ?, ?, ?)`,
+    ).run(id, event.id, event.slug, userId, nowIso());
+    const row = st(`SELECT ${REG_COLS} FROM event_registrations WHERE id = ?`).get(id) as RegistrationRow;
+    return { ok: true as const, registration: rowToRegistration(row) };
   }
   async listForUser(userId: string) {
-    return this.rows.filter((r) => r.userId === userId).map((r) => ({ ...r }));
+    return (st(`SELECT ${REG_COLS} FROM event_registrations WHERE user_id = ? ORDER BY registered_at DESC, rowid DESC`).all(userId) as RegistrationRow[])
+      .map(rowToRegistration);
   }
 }
 
-/* ── Seeded public content (demo data — replace via Postgres repos in staging) ── */
+/* ── Seeded public content (SQLite tables, seeded once in db/seed.ts) ── */
 
-const DEMO_PROJECTS: PublicProject[] = [
-  {
-    id: "p1", code: "CLM-2027-001", slug: "green-schools-jaipur",
-    title: "Green Schools — Jaipur", titleHi: "हरित विद्यालय — जयपुर",
-    missionArea: "climate", stateName: "Rajasthan", districtName: "Jaipur",
-    status: "active",
-    summary: "Plantation and waste-segregation work across 12 government schools, with student eco-clubs maintaining the saplings.",
-    summaryHi: "12 राजकीय विद्यालयों में वृक्षारोपण और कचरा पृथक्करण, छात्र इको-क्लब द्वारा पौधों की देखभाल।",
-    startedOn: "2026-07-01",
-  },
-  {
-    id: "p2", code: "CLM-2026-018", slug: "yamuna-cleanup-delhi",
-    title: "Yamuna Bank Clean-up — Delhi", titleHi: "यमुना तट सफाई — दिल्ली",
-    missionArea: "climate", stateName: "Delhi", districtName: "East Delhi",
-    status: "published",
-    summary: "Weekend clean-up drives with community volunteers; waste weighed, segregated and handed to authorised recyclers.",
-    summaryHi: "समुदाय स्वयंसेवकों के साथ सप्ताहांत सफाई अभियान; कचरा तौला, पृथक किया और अधिकृत रीसाइकलरों को सौंपा गया।",
-    startedOn: "2026-10-01",
-  },
-  {
-    id: "p3", code: "CHR-2027-004", slug: "know-your-rights-rajasthan",
-    title: "Know Your Rights — Rajasthan Schools", titleHi: "अपने अधिकार जानें — राजस्थान विद्यालय",
-    missionArea: "child_rights", stateName: "Rajasthan", districtName: "Ajmer",
-    status: "active",
-    summary: "Child-rights awareness sessions using NCPCR-aligned material, for students, teachers and parents.",
-    summaryHi: "छात्रों, शिक्षकों और माता-पिता के लिए NCPCR-संगत सामग्री से बाल अधिकार जागरूकता सत्र।",
-    startedOn: "2026-08-15",
-  },
-];
-
-const DEMO_EVENTS: PublicEvent[] = [
-  {
-    id: "e1", slug: "plantation-drive-mansarovar",
-    title: "Plantation Drive — Mansarovar Park", titleHi: "वृक्षारोपण अभियान — मानसरोवर पार्क",
-    startsAt: new Date(Date.now() + 7 * 86400000).toISOString(),
-    venue: "Mansarovar Central Park, Jaipur", eventType: "drive",
-    capacity: 60, status: "published",
-  },
-  {
-    id: "e2", slug: "child-rights-workshop-ajmer",
-    title: "Child Rights Workshop for Teachers — Ajmer", titleHi: "शिक्षकों हेतु बाल अधिकार कार्यशाला — अजमेर",
-    startsAt: new Date(Date.now() + 14 * 86400000).toISOString(),
-    venue: "District Institute of Education, Ajmer", eventType: "workshop",
-    capacity: 40, status: "published",
-  },
-];
-
-const DEMO_IMPACT: ImpactMetric[] = [
-  { key: "saplings_planted", missionArea: "climate", nameEn: "Saplings planted", nameHi: "रोपे गए पौधे", unit: "saplings", value: 1840, periodLabel: "Jul–Dec 2026", indicatorType: "output" },
-  { key: "survival_rate_6m", missionArea: "climate", nameEn: "Sapling survival @6 months", nameHi: "6 माह में पौधा जीवित दर", unit: "%", value: 82, periodLabel: "2026 checks", indicatorType: "outcome" },
-  { key: "waste_collected", missionArea: "climate", nameEn: "Waste collected", nameHi: "एकत्रित कचरा", unit: "kg", value: 3125, periodLabel: "Oct–Dec 2026", indicatorType: "output" },
-  { key: "children_reached", missionArea: "child_rights", nameEn: "Children reached (sessions)", nameHi: "पहुँचे बच्चे (सत्र)", unit: "children", value: 950, periodLabel: "Aug–Dec 2026", indicatorType: "output" },
-];
-
-const DEMO_KNOWLEDGE: KnowledgeArticle[] = [
-  {
-    id: "k1", slug: "why-trees-matter",
-    title: "Why trees matter in Indian cities", titleHi: "भारतीय शहरों में पेड़ क्यों महत्वपूर्ण हैं",
-    excerpt: "Heat, air and water — what one street tree changes, and how community plantation survives beyond the photo-op.",
-    excerptHi: "गर्मी, हवा और पानी — एक सड़क का पेड़ क्या बदलता है, और सामुदायिक वृक्षारोपण फ़ोटो के बाद भी कैसे जीवित रहता है।",
-    category: "environment", missionArea: "climate", localeAvailable: ["en", "hi"],
-    publishedAt: "2026-09-10",
-  },
-  {
-    id: "k2", slug: "right-to-education-explained",
-    title: "The Right to Education, explained simply", titleHi: "शिक्षा का अधिकार, सरल भाषा में",
-    excerpt: "What RTE means for a child aged 6–14, what schools must provide, and where to ask if something is wrong.",
-    excerptHi: "6–14 वर्ष के बच्चे के लिए RTE का अर्थ, विद्यालय क्या प्रदान करेंगे, और कुछ ग़लत होने पर कहाँ पूछें।",
-    category: "rights", missionArea: "child_rights", localeAvailable: ["en", "hi"],
-    publishedAt: "2026-11-02",
-  },
-  {
-    id: "k3", slug: "plastic-and-your-locality",
-    title: "Plastic in your locality: what actually helps",
-    titleHi: "आपके क्षेत्र में प्लास्टिक: वास्तव में क्या मदद करता है",
-    excerpt: "Segregation at source, the role of recyclers, and how to raise a concern that gets acted on.",
-    excerptHi: "स्रोत पर पृथक्करण, रीसाइकलरों की भूमिका, और ऐसी शिकायत कैसे करें जिस पर कार्रवाई हो।",
-    category: "environment", missionArea: "climate", localeAvailable: ["en"],
-    publishedAt: "2026-12-01",
-  },
-];
-
-/** Verified official help contacts (docs/14 §3 — 112 primary, 1098 alongside). */
-const HELP_CONTACTS: HelpContact[] = [
-  {
-    id: "h112", nameEn: "Emergency Response Support System", nameHi: "आपातकालीन प्रतिक्रिया सहायता प्रणाली",
-    number: "112",
-    whenToUseEn: "Any immediate danger to a child or anyone else.",
-    whenToUseHi: "किसी बच्चे या किसी अन्य व्यक्ति को तत्काल खतरा।",
-  },
-  {
-    id: "h1098", nameEn: "Child Helpline", nameHi: "चाइल्ड हेल्पलाइन",
-    number: "1098",
-    whenToUseEn: "A child needs help, protection, or someone to talk to.",
-    whenToUseHi: "किसी बच्चे को मदद, सुरक्षा या बात करने के लिए किसी की ज़रूरत।",
-  },
-];
-
-/** Campaigns (blueprint §4.5): public-facing initiatives with measurable targets. */
-const DEMO_CAMPAIGNS: PublicCampaign[] = [
-  {
-    id: "cp1", code: "CAMP-2026-011", slug: "green-india-10000-trees",
-    title: "Green India — 10,000 Trees", titleHi: "हरित भारत — 10,000 पेड़",
-    missionArea: "climate",
-    summary: "Community plantation across Delhi–NCR and Rajasthan with survival checks at fixed intervals.",
-    summaryHi: "दिल्ली–NCR और राजस्थान में सामुदायिक वृक्षारोपण, निश्चित अंतराल पर जीवित दर जाँच सहित।",
-    stateName: "Delhi · Rajasthan", startsOn: "2026-06-05", endsOn: "2027-06-30", status: "active",
-    progress: { done: 1840, target: 10000, unit: "saplings" },
-  },
-  {
-    id: "cp2", code: "CAMP-2026-023", slug: "every-child-deserves-education",
-    title: "Every Child Deserves Education", titleHi: "हर बच्चा शिक्षा का हकदार है",
-    missionArea: "child_rights",
-    summary: "Enrolment-support and awareness sessions with schools and parents across three states.",
-    summaryHi: "तीन राज्यों में विद्यालयों और माता-पिता के साथ नामांकन-सहायता और जागरूकता सत्र।",
-    stateName: "Rajasthan · Uttar Pradesh · Karnataka", startsOn: "2026-09-01", endsOn: "2027-03-31", status: "active",
-    progress: { done: 950, target: 2000, unit: "children reached" },
-  },
-];
-
-const DEMO_PROGRAMMES: PublicProgramme[] = [
-  {
-    id: "pr1", slug: "green-schools", name: "Green Schools Programme", nameHi: "हरित विद्यालय कार्यक्रम",
-    missionArea: "climate",
-    summary: "Eco-clubs, plantation and waste-segregation practice in government schools.",
-    projectCount: 12,
-  },
-  {
-    id: "pr2", slug: "clean-communities", name: "Clean Communities Initiative", nameHi: "स्वच्छ समुदाय पहल",
-    missionArea: "climate",
-    summary: "Neighbourhood clean-up drives with waste weighed and routed to authorised recyclers.",
-    projectCount: 9,
-  },
-  {
-    id: "pr3", slug: "know-your-rights", name: "Know Your Rights Programme", nameHi: "अपने अधिकार जानें कार्यक्रम",
-    missionArea: "child_rights",
-    summary: "Rights-awareness sessions in schools and communities with NCPCR-aligned material.",
-    projectCount: 7,
-  },
-];
-
-class ContentDemo implements IContentRepo {
+class ContentSqlite implements IContentRepo {
   async listPublishedProjects() {
-    return DEMO_PROJECTS.filter((p) => ["published", "active", "completed"].includes(p.status));
+    return (st(`SELECT id, code, slug, title, title_hi AS titleHi, mission_area AS missionArea,
+                       state_name AS stateName, district_name AS districtName, status, summary, summary_hi AS summaryHi,
+                       started_on AS startedOn FROM public_projects
+                WHERE status IN ('published', 'active', 'completed')`).all()) as PublicProject[];
   }
   async listUpcomingEvents(now = new Date()) {
-    return DEMO_EVENTS.filter((e) => new Date(e.startsAt) > now && e.status === "published");
+    return (st(`SELECT id, slug, title, title_hi AS titleHi, starts_at AS startsAt, venue,
+                       event_type AS eventType, capacity, status FROM public_events
+                WHERE status = 'published' AND starts_at > ? ORDER BY starts_at ASC`).all(now.toISOString())) as PublicEvent[];
   }
   async listCampaigns() {
-    return DEMO_CAMPAIGNS.filter((c) => ["active", "completed"].includes(c.status));
+    const rows = st(`SELECT id, code, slug, title, title_hi AS titleHi, mission_area AS missionArea, summary,
+                            summary_hi AS summaryHi, state_name AS stateName, starts_on AS startsOn, ends_on AS endsOn,
+                            status, done, target, unit FROM public_campaigns
+                     WHERE status IN ('active', 'completed')`).all() as (Omit<PublicCampaign, "progress"> & { done: number; target: number; unit: string })[];
+    return rows.map(({ done, target, unit, ...c }) => ({ ...c, progress: { done, target, unit } }));
   }
-  async listProgrammes() { return DEMO_PROGRAMMES; }
-  async impactMetrics() { return DEMO_IMPACT; }
-  async knowledgeArticles() { return DEMO_KNOWLEDGE; }
-  async helpContacts() { return HELP_CONTACTS; }
+  async listProgrammes() {
+    return (st(`SELECT id, slug, name, name_hi AS nameHi, mission_area AS missionArea, summary,
+                       project_count AS projectCount FROM public_programmes`).all()) as PublicProgramme[];
+  }
+  async impactMetrics() {
+    return (st(`SELECT key, mission_area AS missionArea, name_en AS nameEn, name_hi AS nameHi, unit,
+                       value, period_label AS periodLabel, indicator_type AS indicatorType
+                FROM public_impact_metrics`).all()) as ImpactMetric[];
+  }
+  async knowledgeArticles() {
+    return (st(`SELECT id, slug, title, title_hi AS titleHi, excerpt, excerpt_hi AS excerptHi, category,
+                       mission_area AS missionArea, locale_available, published_at AS publishedAt
+                FROM knowledge_articles`).all() as (Omit<KnowledgeArticle, "localeAvailable"> & { locale_available: string })[])
+      .map(({ locale_available, ...a }) => ({ ...a, localeAvailable: JSON.parse(locale_available) as ("en" | "hi")[] }));
+  }
+  async helpContacts() {
+    return (st(`SELECT id, name_en AS nameEn, name_hi AS nameHi, number,
+                       when_en AS whenToUseEn, when_hi AS whenToUseHi FROM help_contacts`).all()) as HelpContact[];
+  }
 }
 
-/* ── Composition root: swap demo -> Postgres when DATABASE_URL is present ── */
+/* ── Composition root: SQLite now; Postgres swap stays a documented seam ── */
 
 export interface Repos {
   volunteerApplications: IVolunteerApplicationsRepo;
@@ -493,15 +422,15 @@ export interface Repos {
 }
 
 export function createRepos(): Repos {
-  // Postgres-backed repositories (repo-pg.ts) are a documented seam (docs/10 §2),
-  // not yet implemented — DATABASE_URL is ignored and demo repos are used until then.
-  // Wire-up will happen as a static import selected at build time, not a runtime require.
+  // SQLite is the interim platform store (ADR-003 amendment); repo-pg.ts
+  // remains the documented seam for the Postgres migration — same interfaces,
+  // selected at build time via DATABASE_URL.
   return {
-    volunteerApplications: new VolunteerApplicationsDemo(),
-    concerns: new ConcernsDemo(),
-    enquiries: new EnquiriesDemo(),
-    eventRegistrations: new EventRegistrationsDemo(),
-    content: new ContentDemo(),
+    volunteerApplications: new VolunteerApplicationsSqlite(),
+    concerns: new ConcernsSqlite(),
+    enquiries: new EnquiriesSqlite(),
+    eventRegistrations: new EventRegistrationsSqlite(),
+    content: new ContentSqlite(),
   };
 }
 

@@ -2,7 +2,7 @@
 
 **Version:** 1.0 (Draft for review) · **Date:** 2026-12-26 · **Status:** awaiting MAITERYA leadership review
 
-This directory contains the complete pre-development documentation package for the MAITERYA NGO web platform (India; mission areas: Climate Action and Child Rights). It was produced from the commissioning brief and the supplied feature recommendations after independent research and a challenge pass. No application code exists yet — by design.
+This directory contains the complete pre-development documentation package for the MAITERYA NGO web platform (India; mission areas: Climate Action and Child Rights). It was produced from the commissioning brief and the supplied feature recommendations after independent research and a challenge pass. The R1–R3 scope of the app has since been implemented (Next.js modular monolith) on top of this package, with SQLite as the interim platform store per the ADR-003 amendment; the Postgres schema in `11` remains the migration target.
 
 **Start here:** [`00-executive-summary.md`](00-executive-summary.md)
 

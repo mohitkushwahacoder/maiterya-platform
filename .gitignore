@@ -1,2 +1,8 @@
 skills/
 node_modules/
+
+# SQLite interim platform store (ADR-003 amendment)
+data/
+*.db
+*.db-wal
+*.db-shm

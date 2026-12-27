@@ -1,89 +1,54 @@
 import { hashPassword, generateSessionToken, hashSessionToken, verifyPassword, verifyTotp } from "@core/auth/crypto";
+import { st } from "@db/client";
 import type { AuthUser } from "@core/auth/permissions";
 import type { RoleKey } from "../domain/enums";
 
-/* ── Session store seam (ADR-004: opaque tokens, DB-backed in production).
-   Demo mode uses an in-process store; Postgres sessions table exists in the schema. ── */
-
-interface DemoUser extends AuthUser {
-  email: string;
-  passwordHash: string;
-  totpSecret?: string | null;
-}
-
-interface SessionRecord {
-  tokenHash: string;
-  user: AuthUser & { email?: string; passwordHash?: string; totpSecret?: string | null };
-  expiresAt: number;
-}
-
-const globalForSessions = globalThis as unknown as { __maiteryaSessions?: Map<string, SessionRecord> };
-const sessions: Map<string, SessionRecord> = (globalForSessions.__maiteryaSessions ??= new Map());
+/* ── Session store seam (ADR-004: opaque tokens, DB-backed).
+   SQLite is the interim store (ADR-003 amendment); the Postgres sessions
+   table in db/schema.ts is the production target. ── */
 
 const SESSION_TTL_MS = 8 * 60 * 60 * 1000; // standard role: 8h idle class (docs/05 §6)
 
 /** Demo users seeded for the workspace; production uses DB + invitation flow (FR-AUTH-010). */
-const DEMO_USERS = new Map<string, DemoUser>([
-  [
-    "admin@maiterya.example",
-    {
-      id: "u-admin", email: "admin@maiterya.example", passwordHash: hashPassword("ChangeMe!Admin123"),
-      roles: ["admin"], scopes: [{ type: "global" }], totpSecret: null,
-    },
-  ],
-  [
-    "reviewer@maiterya.example",
-    {
-      id: "u-rev", email: "reviewer@maiterya.example", passwordHash: hashPassword("ChangeMe!Review123"),
-      roles: ["programme_manager"], scopes: [{ type: "global" }], totpSecret: null,
-    },
-  ],
-  [
-    "writer@maiterya.example",
-    {
-      id: "u-writer", email: "writer@maiterya.example", passwordHash: hashPassword("ChangeMe!Writer123"),
-      roles: ["content_editor"], scopes: [{ type: "global" }], totpSecret: null,
-    },
-  ],
-  [
-    "contentreview@maiterya.example",
-    {
-      id: "u-crev", email: "contentreview@maiterya.example", passwordHash: hashPassword("ChangeMe!CReview123"),
-      roles: ["content_reviewer"], scopes: [{ type: "global" }], totpSecret: null,
-    },
-  ],
+const DEMO_USERS = new Map<string, { password: string }>([
+  ["admin@maiterya.example", { password: "ChangeMe!Admin123" }],
+  ["reviewer@maiterya.example", { password: "ChangeMe!Review123" }],
+  ["writer@maiterya.example", { password: "ChangeMe!Writer123" }],
+  ["contentreview@maiterya.example", { password: "ChangeMe!CReview123" }],
 ]);
 
-// expose password hashes through a typed view for login
-const demoLogin = (email: string) => DEMO_USERS.get(email);
+interface LoginRecord {
+  id: string;
+  roles: RoleKey[];
+  scopes: { type: string }[];
+  passwordHash: string;
+  mfa: boolean;
+}
 
-/** Password store for self-registered accounts (demo: same map as the registry). */
-const globalForCreds = globalThis as unknown as { __maiteryaCreds?: Map<string, string> };
-const credentials = (): Map<string, string> => (globalForCreds.__maiteryaCreds ??= new Map());
+function findLogin(email: string): LoginRecord | null {
+  // seeded demo logins resolve through the SQLite users registry (db/seed.ts)
+  const row = st(`SELECT id, email, roles, scopes, mfa, password_hash FROM users WHERE email = ?`)
+    .get(email) as { id: string; email: string; roles: string; scopes: string; mfa: number; password_hash: string | null } | undefined;
+  const roles = row ? (JSON.parse(row.roles) as string[]) : [];
+  const seeded = DEMO_USERS.get(email);
+  const passwordHash = row?.password_hash ?? (seeded ? hashPassword(seeded.password) : null);
+  if (!passwordHash) return null;
+  const record: LoginRecord = {
+    id: row?.id ?? "u-" + email.replace(/[^a-z0-9]/gi, "").slice(0, 24),
+    roles: (roles.length > 0 ? roles : ["volunteer"]) as RoleKey[],
+    scopes: row ? (JSON.parse(row.scopes) as { type: string }[]) : [{ type: "global" }],
+    passwordHash,
+    mfa: roles.includes("admin") || roles.includes("super_admin"),
+  };
+  // persist the lazily-hashed demo password so future logins re-use the hash
+  if (row && !row.password_hash) {
+    st(`UPDATE users SET password_hash = ? WHERE id = ?`).run(passwordHash, row.id);
+  }
+  return record;
+}
 
 export function storeCredential(email: string, password: string): void {
-  credentials().set(email.toLowerCase(), hashPassword(password));
-}
-
-// id lookup for self-registered accounts without importing platform.ts (cycle-free)
-const globalForReg = globalThis as unknown as { __maiteryaUsers?: Map<string, { id: string; email: string }> };
-const registeredUsers = (): Map<string, { id: string; email: string }> =>
-  (globalForReg.__maiteryaUsers ??= new Map());
-function findRegisteredUser(email: string): { id: string; email: string } | undefined {
-  return [...registeredUsers().values()].find((u) => u.email === email.toLowerCase());
-}
-
-function findLogin(email: string): { id: string; roles: RoleKey[]; scopes: { type: string }[]; passwordHash: string; mfa: boolean } | null {
-  const seeded = demoLogin(email);
-  if (seeded) return { id: seeded.id, roles: seeded.roles, scopes: seeded.scopes, passwordHash: seeded.passwordHash, mfa: seeded.roles.includes("admin") || seeded.roles.includes("super_admin") };
-  const hash = credentials().get(email);
-  if (hash) {
-    // self-registered account: reuse the users-registry record so ids (and
-    // notification routing) stay stable across logins
-    const rec = findRegisteredUser(email);
-    return { id: rec?.id ?? "u-" + email.replace(/[^a-z0-9]/gi, "").slice(0, 24), roles: ["volunteer"], scopes: [{ type: "global" }], passwordHash: hash, mfa: false };
-  }
-  return null;
+  st(`UPDATE users SET password_hash = ? WHERE email = ?`).run(hashPassword(password), email.toLowerCase());
 }
 
 export async function login(email: string, password: string, totpCode?: string) {
@@ -104,26 +69,27 @@ export async function login(email: string, password: string, totpCode?: string) 
   const token = generateSessionToken();
   const tokenHash = hashSessionToken(token);
   const user: AuthUser & { email?: string } = { id: found.id, roles: found.roles, scopes: found.scopes as AuthUser["scopes"] };
-  sessions.set(tokenHash, {
-    tokenHash,
-    user: { ...user, email },
-    expiresAt: Date.now() + SESSION_TTL_MS,
-  });
+  st(
+    `INSERT INTO sessions (token_hash, user_json, expires_at) VALUES (?, ?, ?)`,
+  ).run(tokenHash, JSON.stringify({ ...user, email }), Date.now() + SESSION_TTL_MS);
   return { token, user: { id: found.id, roles: found.roles, scopes: found.scopes as AuthUser["scopes"] } };
 }
 
 export async function resolveSession(token: string): Promise<AuthUser | null> {
   const tokenHash = hashSessionToken(token);
-  const rec = sessions.get(tokenHash);
-  if (!rec || rec.expiresAt <= Date.now()) {
-    if (rec) sessions.delete(tokenHash);
+  const row = st(`SELECT token_hash, user_json, expires_at FROM sessions WHERE token_hash = ?`)
+    .get(tokenHash) as { token_hash: string; user_json: string; expires_at: number } | undefined;
+  if (!row) return null;
+  if (row.expires_at <= Date.now()) {
+    st(`DELETE FROM sessions WHERE token_hash = ?`).run(tokenHash);
     return null;
   }
-  return { id: rec.user.id, roles: rec.user.roles, scopes: rec.user.scopes };
+  const user = JSON.parse(row.user_json) as AuthUser & { email?: string };
+  return { id: user.id, roles: user.roles, scopes: user.scopes };
 }
 
 export async function logout(token: string): Promise<void> {
-  sessions.delete(hashSessionToken(token));
+  st(`DELETE FROM sessions WHERE token_hash = ?`).run(hashSessionToken(token));
 }
 
 /** Cookie helper: HTTP-only, Secure, SameSite (docs/13 §2.2). */

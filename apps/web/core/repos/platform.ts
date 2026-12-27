@@ -1,8 +1,9 @@
 import { randomUUID } from "node:crypto";
+import { st } from "@db/client";
 import type { AuthUser } from "../auth/permissions";
 
 /* ── Platform services (audit, notifications, users, field reports, impact) ──
-   Demo-mode in-memory implementations behind repo seams, mirroring demo.ts.
+   SQLite-backed implementations behind the repo seams (ADR-003 amendment).
    Every state machine stays here so API routes inherit the rules. ── */
 
 const nowIso = () => new Date().toISOString();
@@ -22,9 +23,6 @@ export interface AuditEvent {
   after?: string | null;
 }
 
-const globalForAudit = globalThis as unknown as { __maiteryaAudit?: AuditEvent[] };
-const auditDb = (): AuditEvent[] => (globalForAudit.__maiteryaAudit ??= []);
-
 export function audit(
   actor: AuthUser | null,
   action: string,
@@ -33,22 +31,27 @@ export function audit(
   summary: string,
   extra?: { before?: unknown; after?: unknown },
 ): void {
-  auditDb().unshift({
-    id: randomUUID(),
-    at: nowIso(),
-    actorId: actor?.id ?? null,
-    actorName: actor ? actorLabel(actor) : "system",
+  st(
+    `INSERT INTO audit_log (id, at, actor_id, actor_name, action, target_type, target_id, summary, before_json, after_json)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  ).run(
+    randomUUID(),
+    nowIso(),
+    actor?.id ?? null,
+    actor ? actorLabel(actor) : "system",
     action,
     targetType,
     targetId,
     summary,
-    before: extra?.before === undefined ? null : JSON.stringify(extra.before),
-    after: extra?.after === undefined ? null : JSON.stringify(extra.after),
-  });
+    extra?.before === undefined ? null : JSON.stringify(extra.before),
+    extra?.after === undefined ? null : JSON.stringify(extra.after),
+  );
 }
 
 export function listAudit(limit = 200): AuditEvent[] {
-  return auditDb().slice(0, limit);
+  return st(`SELECT id, at, actor_id AS actorId, actor_name AS actorName, action, target_type AS targetType,
+                    target_id AS targetId, summary, before_json AS before, after_json AS after
+             FROM audit_log ORDER BY at DESC, rowid DESC LIMIT ?`).all(limit) as AuditEvent[];
 }
 
 export function actorLabel(user: AuthUser): string {
@@ -78,19 +81,20 @@ export interface Notification {
   read: boolean;
 }
 
-const globalForNotifs = globalThis as unknown as { __maiteryaNotifs?: Notification[] };
-const notifDb = (): Notification[] => (globalForNotifs.__maiteryaNotifs ??= []);
-
 export function notify(userId: string, kind: string, title: string, body: string): void {
-  notifDb().unshift({ id: randomUUID(), userId, kind, title, body, at: nowIso(), read: false });
+  st(
+    `INSERT INTO notifications (id, user_id, kind, title, body, at, read)
+     VALUES (?, ?, ?, ?, ?, ?, 0)`,
+  ).run(randomUUID(), userId, kind, title, body, nowIso());
 }
 
 export function listNotifications(userId: string): Notification[] {
-  return notifDb().filter((n) => n.userId === userId);
+  return st(`SELECT id, user_id AS userId, kind, title, body, at, read = 1 AS read
+             FROM notifications WHERE user_id = ? ORDER BY at DESC, rowid DESC`).all(userId) as Notification[];
 }
 
 export function markAllRead(userId: string): void {
-  for (const n of notifDb()) if (n.userId === userId) n.read = true;
+  st(`UPDATE notifications SET read = 1 WHERE user_id = ?`).run(userId);
 }
 
 /* ────────────────── users registry (docs/06 §1, docs/16 §3.1) ────────────────── */
@@ -108,33 +112,30 @@ export interface UserRecord {
   lastSeenAt: string | null;
 }
 
-const globalForUsers = globalThis as unknown as { __maiteryaUsers?: Map<string, UserRecord> };
-
-function seedUsers(db: Map<string, UserRecord>) {
-  const base: [string, string, string[], UserRecord["preferredLanguage"]][] = [
-    ["u-admin", "admin@maiterya.example", ["admin"], "en"],
-    ["u-rev", "reviewer@maiterya.example", ["programme_manager"], "en"],
-    ["u-writer", "writer@maiterya.example", ["content_editor"], "en"],
-    ["u-crev", "contentreview@maiterya.example", ["content_reviewer"], "en"],
-  ];
-  for (const [id, email, roles, lang] of base) {
-    db.set(id, {
-      id, email,
-      name: email.split("@")[0]!,
-      roles, scopes: [{ type: "global" }],
-      preferredLanguage: lang,
-      status: "active",
-      mfa: roles.includes("admin"),
-      createdAt: "2026-10-01T09:00:00.000Z",
-      lastSeenAt: null,
-    });
-  }
+interface UserRow {
+  id: string; email: string; name: string; roles: string; scopes: string;
+  preferred_language: string; status: string; mfa: number; created_at: string; last_seen_at: string | null;
 }
 
+const rowToUser = (r: UserRow): UserRecord => ({
+  id: r.id,
+  email: r.email,
+  name: r.name,
+  roles: JSON.parse(r.roles) as string[],
+  scopes: JSON.parse(r.scopes) as { type: string }[],
+  preferredLanguage: (r.preferred_language === "hi" ? "hi" : "en") as UserRecord["preferredLanguage"],
+  status: r.status === "suspended" ? "suspended" : "active",
+  mfa: r.mfa === 1,
+  createdAt: r.created_at,
+  lastSeenAt: r.last_seen_at,
+});
+
+/** Map-shaped view for existing route code (`usersDb().get(id)`, `[...usersDb().values()]`). */
 export function usersDb(): Map<string, UserRecord> {
-  const db = (globalForUsers.__maiteryaUsers ??= new Map());
-  if (db.size === 0) seedUsers(db);
-  return db;
+  const rows = st(`SELECT * FROM users ORDER BY created_at ASC`).all() as UserRow[];
+  const map = new Map<string, UserRecord>();
+  for (const r of rows) map.set(r.id, rowToUser(r));
+  return map;
 }
 
 /** Self-service registration (FR-AUTH-001): creates a volunteer-class account. */
@@ -144,10 +145,8 @@ export function registerUser(
   name: string,
   preferredLanguage: "en" | "hi",
 ): UserRecord | { error: "exists" | "weak_password" } {
-  const db = usersDb();
-  if ([...db.values()].some((u) => u.email === email.toLowerCase())) {
-    return { error: "exists" };
-  }
+  const existing = st(`SELECT id FROM users WHERE email = ?`).get(email.toLowerCase());
+  if (existing) return { error: "exists" };
   if (password.length < 12) return { error: "weak_password" };
   const id = "u-" + randomUUID().slice(0, 8);
   const rec: UserRecord = {
@@ -162,7 +161,10 @@ export function registerUser(
     createdAt: nowIso(),
     lastSeenAt: null,
   };
-  db.set(id, rec);
+  st(
+    `INSERT INTO users (id, email, name, roles, scopes, preferred_language, status, mfa, password_hash, totp_secret, created_at, last_seen_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, 0, NULL, NULL, ?, NULL)`,
+  ).run(id, rec.email, name, JSON.stringify(rec.roles), JSON.stringify(rec.scopes), preferredLanguage, "active", nowIso());
   return rec;
 }
 
@@ -178,16 +180,16 @@ export function changeRole(
   role: string,
   mode: "grant" | "revoke",
 ): UserRecord | { error: "not_found" | "sensitive_conflict" } {
-  const db = usersDb();
-  const rec = db.get(targetId);
-  if (!rec) return { error: "not_found" };
-  const next = new Set(rec.roles);
+  const row = st(`SELECT * FROM users WHERE id = ?`).get(targetId) as UserRow | undefined;
+  if (!row) return { error: "not_found" };
+  const current = rowToUser(row);
+  const next = new Set(current.roles);
   if (mode === "grant") {
     // disjoint sensitive classes: a user holds at most one sensitive role
     for (const [cls, roles] of Object.entries(SENSITIVE_CLASSES)) {
       if (roles.includes(role)) {
-        if (rec.roles.some((r) => roles.includes(r) && r !== role) ||
-            rec.roles.some((r) => Object.entries(SENSITIVE_CLASSES).some(([c2, rs]) => c2 !== cls && rs.includes(r)))) {
+        if (current.roles.some((r) => roles.includes(r) && r !== role) ||
+            current.roles.some((r) => Object.entries(SENSITIVE_CLASSES).some(([c2, rs]) => c2 !== cls && rs.includes(r)))) {
           return { error: "sensitive_conflict" };
         }
       }
@@ -196,14 +198,13 @@ export function changeRole(
   } else {
     next.delete(role);
   }
-  const updated: UserRecord = { ...rec, roles: [...next] };
-  db.set(targetId, updated);
+  const updated: UserRecord = { ...current, roles: [...next] };
+  st(`UPDATE users SET roles = ? WHERE id = ?`).run(JSON.stringify(updated.roles), targetId);
   return updated;
 }
 
 export function touchLastSeen(id: string): void {
-  const rec = usersDb().get(id);
-  if (rec) usersDb().set(id, { ...rec, lastSeenAt: nowIso() });
+  st(`UPDATE users SET last_seen_at = ? WHERE id = ?`).run(nowIso(), id);
 }
 
 /* ────────────────── field reports (docs/06 §6.1, P1) ────────────────── */
@@ -229,10 +230,6 @@ export interface FieldReport {
   updatedAt: string;
 }
 
-const globalForReports = globalThis as unknown as { __maiteryaFieldReports?: Map<string, FieldReport> };
-const reportDb = (): Map<string, FieldReport> =>
-  (globalForReports.__maiteryaFieldReports ??= new Map());
-
 export interface FieldReportInput {
   projectId: string;
   activityType: FieldReport["activityType"];
@@ -252,42 +249,44 @@ const REPORT_EDGE: Record<"submit" | "approve" | "return" | "reject", { from: Fi
   reject: { from: ["submitted"], to: "rejected" },
 };
 
+const REPORT_COLS = `id, project_id AS projectId, activity_type AS activityType, state_id AS stateId, district_id AS districtId,
+  activity_date AS activityDate, attendance_adults AS attendanceAdults, attendance_children AS attendanceChildren,
+  volunteer_hours AS volunteerHours, narrative, submitter_id AS submitterId, submitter_name AS submitterName,
+  status, reviewer_note AS reviewerNote, created_at AS createdAt, updated_at AS updatedAt`;
+
+const getReport = (id: string): FieldReport | undefined =>
+  st(`SELECT ${REPORT_COLS} FROM field_reports WHERE id = ?`).get(id) as FieldReport | undefined;
+
 export function createFieldReport(input: FieldReportInput, submitter: AuthUser): FieldReport {
   const id = randomUUID();
-  const rec: FieldReport = {
-    id,
-    projectId: input.projectId,
-    activityType: input.activityType,
-    stateId: input.stateId,
-    districtId: input.districtId,
-    activityDate: input.activityDate,
-    attendanceAdults: input.attendanceAdults,
-    attendanceChildren: input.attendanceChildren,
-    volunteerHours: input.volunteerHours,
-    narrative: input.narrative,
-    submitterId: submitter.id,
-    submitterName: actorLabel(submitter),
-    status: "draft",
-    reviewerNote: null,
-    createdAt: nowIso(),
-    updatedAt: nowIso(),
-  };
-  reportDb().set(id, rec);
-  return rec;
+  const now = nowIso();
+  st(
+    `INSERT INTO field_reports (id, project_id, activity_type, state_id, district_id, activity_date,
+       attendance_adults, attendance_children, volunteer_hours, narrative, submitter_id, submitter_name,
+       status, reviewer_note, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'draft', NULL, ?, ?)`,
+  ).run(
+    id, input.projectId, input.activityType, input.stateId, input.districtId, input.activityDate,
+    input.attendanceAdults, input.attendanceChildren, input.volunteerHours, input.narrative,
+    submitter.id, actorLabel(submitter), now, now,
+  );
+  return getReport(id)!;
 }
 
 export function updateFieldReport(id: string, input: Partial<FieldReportInput>): FieldReport | null {
-  const db = reportDb();
-  const rec = db.get(id);
+  const rec = getReport(id);
   // drafts autosave; returned pieces are back with the writer for rework
   if (!rec || !["draft", "returned"].includes(rec.status)) return null;
-  const next: FieldReport = {
-    ...rec,
-    ...input,
-    updatedAt: nowIso(),
-  };
-  db.set(id, next);
-  return next;
+  const next: FieldReport = { ...rec, ...input, updatedAt: nowIso() };
+  st(
+    `UPDATE field_reports SET project_id = ?, activity_type = ?, state_id = ?, district_id = ?, activity_date = ?,
+       attendance_adults = ?, attendance_children = ?, volunteer_hours = ?, narrative = ?, updated_at = ?
+     WHERE id = ?`,
+  ).run(
+    next.projectId, next.activityType, next.stateId, next.districtId, next.activityDate,
+    next.attendanceAdults, next.attendanceChildren, next.volunteerHours, next.narrative, next.updatedAt, id,
+  );
+  return getReport(id) ?? next;
 }
 
 export function transitionFieldReport(
@@ -295,25 +294,20 @@ export function transitionFieldReport(
   action: "submit" | "approve" | "return" | "reject",
   note?: string,
 ): { ok: true; report: FieldReport } | { ok: false; reason: "not_found" | "bad_state" } {
-  const db = reportDb();
-  const rec = db.get(id);
+  const rec = getReport(id);
   if (!rec) return { ok: false, reason: "not_found" };
   const edge = REPORT_EDGE[action];
   if (!edge.from.includes(rec.status)) return { ok: false, reason: "bad_state" };
-  const next: FieldReport = {
-    ...rec,
-    status: edge.to,
-    reviewerNote: note ?? rec.reviewerNote,
-    updatedAt: nowIso(),
-  };
-  db.set(id, next);
-  return { ok: true, report: next };
+  st(
+    `UPDATE field_reports SET status = ?, reviewer_note = COALESCE(?, reviewer_note), updated_at = ? WHERE id = ?`,
+  ).run(edge.to, note ?? null, nowIso(), id);
+  return { ok: true, report: getReport(id)! };
 }
 
 export function listFieldReports(opts: { submitterId?: string } = {}): FieldReport[] {
-  const rows = [...reportDb().values()];
-  const filtered = opts.submitterId ? rows.filter((r) => r.submitterId === opts.submitterId) : rows;
-  return filtered.sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : -1));
+  const sql = `SELECT ${REPORT_COLS} FROM field_reports` +
+    (opts.submitterId ? ` WHERE submitter_id = ?` : "") + ` ORDER BY updated_at DESC, rowid DESC`;
+  return st(sql).all(...(opts.submitterId ? [opts.submitterId] : [])) as FieldReport[];
 }
 
 /* ────────────────── impact module (docs/06 §8) ────────────────── */
@@ -342,47 +336,28 @@ export interface Observation {
   verifiedAt: string | null;
 }
 
-const globalForIndicators = globalThis as unknown as { __maiteryaIndicators?: Map<string, Indicator> };
-const indicatorDb = (): Map<string, Indicator> => {
-  const db = (globalForIndicators.__maiteryaIndicators ??= new Map());
-  if (db.size === 0) {
-    const seeds: [string, string, string, string, Indicator["indicatorType"], string][] = [
-      ["saplings_planted", "Saplings planted", "रोपे गए पौधे", "saplings", "output", "Counted per plantation event; verified by field report."],
-      ["survival_rate_6m", "Sapling survival @6 months", "6 माह में जीवित दर", "%", "outcome", "Share of planted saplings alive at the six-month check."],
-      ["waste_collected", "Waste collected", "एकत्रित कचरा", "kg", "output", "Weighed per clean-up event; from approved field reports."],
-      ["children_reached", "Children reached", "पहुँचे बच्चे", "children", "output", "Aggregate attendance from education sessions — counts only."],
-    ];
-    for (const [key, en, hi, unit, type, def] of seeds) {
-      const id = randomUUID();
-      db.set(id, { id, key, nameEn: en, nameHi: hi, unit, indicatorType: type, version: 1, definition: def });
-    }
-  }
-  return db;
-};
-
-const globalForObs = globalThis as unknown as { __maiteryaObservations?: Map<string, Observation> };
-const observationDb = (): Map<string, Observation> =>
-  (globalForObs.__maiteryaObservations ??= new Map());
+const OBS_COLS = `id, indicator_id AS indicatorId, period, value, source_ref AS sourceRef,
+  submitter_id AS submitterId, submitted_at AS submittedAt, status, verifier_id AS verifierId, verified_at AS verifiedAt`;
 
 export function listIndicators(): Indicator[] {
-  return [...indicatorDb().values()];
+  return st(`SELECT id, key, name_en AS nameEn, name_hi AS nameHi, unit, indicator_type AS indicatorType,
+                    version, definition FROM indicators`).all() as Indicator[];
 }
 
 export function createIndicator(input: Omit<Indicator, "id" | "version">): Indicator {
   const id = randomUUID();
-  const rec = { ...input, id, version: 1 };
-  indicatorDb().set(id, rec);
-  return rec;
+  st(`INSERT INTO indicators (id, key, name_en, name_hi, unit, indicator_type, version, definition)
+      VALUES (?, ?, ?, ?, ?, ?, 1, ?)`).run(id, input.key, input.nameEn, input.nameHi, input.unit, input.indicatorType, input.definition);
+  return { ...input, id, version: 1 };
 }
 
 /** Versioned definitions: editing creates a new version, never rewrites history. */
 export function newIndicatorVersion(id: string, definition: string): Indicator | null {
-  const db = indicatorDb();
-  const rec = db.get(id);
-  if (!rec) return null;
-  const next: Indicator = { ...rec, definition, version: rec.version + 1 };
-  db.set(id, next);
-  return next;
+  const cur = st(`SELECT version FROM indicators WHERE id = ?`).get(id) as { version: number } | undefined;
+  if (!cur) return null;
+  st(`UPDATE indicators SET version = ?, definition = ? WHERE id = ?`).run(cur.version + 1, definition, id);
+  return st(`SELECT id, key, name_en AS nameEn, name_hi AS nameHi, unit, indicator_type AS indicatorType,
+                    version, definition FROM indicators WHERE id = ?`).get(id) as Indicator;
 }
 
 export function createObservation(
@@ -392,18 +367,14 @@ export function createObservation(
   sourceRef: string,
   submitter: AuthUser,
 ): Observation | { error: "indicator_not_found" } {
-  if (!indicatorDb().has(indicatorId)) return { error: "indicator_not_found" };
+  const ind = st(`SELECT id FROM indicators WHERE id = ?`).get(indicatorId);
+  if (!ind) return { error: "indicator_not_found" };
   const id = randomUUID();
-  const rec: Observation = {
-    id, indicatorId, period, value, sourceRef,
-    submitterId: submitter.id,
-    submittedAt: nowIso(),
-    status: "submitted",
-    verifierId: null,
-    verifiedAt: null,
-  };
-  observationDb().set(id, rec);
-  return rec;
+  st(
+    `INSERT INTO observations (id, indicator_id, period, value, source_ref, submitter_id, submitted_at, status, verifier_id, verified_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, 'submitted', NULL, NULL)`,
+  ).run(id, indicatorId, period, value, sourceRef, submitter.id, nowIso());
+  return st(`SELECT ${OBS_COLS} FROM observations WHERE id = ?`).get(id) as Observation;
 }
 
 export function verifyObservation(
@@ -411,23 +382,17 @@ export function verifyObservation(
   decision: "verify" | "reject",
   verifier: AuthUser,
 ): Observation | null {
-  const db = observationDb();
-  const rec = db.get(id);
+  const rec = st(`SELECT ${OBS_COLS} FROM observations WHERE id = ?`).get(id) as Observation | undefined;
   if (!rec || rec.status !== "submitted") return null;
-  const next: Observation = {
-    ...rec,
-    status: decision === "verify" ? "verified" : "rejected",
-    verifierId: verifier.id,
-    verifiedAt: nowIso(),
-  };
-  db.set(id, next);
-  return next;
+  st(`UPDATE observations SET status = ?, verifier_id = ?, verified_at = ? WHERE id = ?`)
+    .run(decision === "verify" ? "verified" : "rejected", verifier.id, nowIso(), id);
+  return st(`SELECT ${OBS_COLS} FROM observations WHERE id = ?`).get(id) as Observation;
 }
 
 export function listObservations(status?: Observation["status"]): Observation[] {
-  const rows = [...observationDb().values()];
-  const filtered = status ? rows.filter((r) => r.status === status) : rows;
-  return filtered.sort((a, b) => (a.submittedAt < b.submittedAt ? 1 : -1));
+  const sql = `SELECT ${OBS_COLS} FROM observations` +
+    (status ? ` WHERE status = ?` : "") + ` ORDER BY submitted_at DESC, rowid DESC`;
+  return st(sql).all(...(status ? [status] : [])) as Observation[];
 }
 
 /** Public dashboard: aggregates of verified observations only (docs/06 §8.2). */
