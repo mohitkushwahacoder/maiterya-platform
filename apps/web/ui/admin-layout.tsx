@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { AuthUser } from "@core/auth/permissions";
+import { can } from "@core/auth/permissions";
 
 /* ── Admin console chrome (docs/16 §2): persistent side nav + page header.
     Shown to staff with console access; every page still authorises itself. ── */
@@ -23,6 +24,7 @@ export function AdminLayout({
   const canVolunteer = user.roles.some((r) =>
     ["district_coordinator", "state_coordinator", "programme_manager", "admin", "super_admin"].includes(r),
   );
+  const canFieldReports = can(user, "field_report.submit") || can(user, "field_report.approve");
   const canConcern = user.roles.some((r) =>
     ["district_coordinator", "state_coordinator", "programme_manager", "admin", "super_admin"].includes(r),
   );
@@ -31,6 +33,7 @@ export function AdminLayout({
   );
   const nav = [
     { href: "/app/admin", label: "Dashboard", key: "dashboard" },
+    ...(canFieldReports ? [{ href: "/app/admin/field-reports", label: "Field reports", key: "field-reports" }] : []),
     { href: "/app/admin/articles", label: "Articles", key: "articles" },
     ...(canContent ? [{ href: "/app/admin/translations", label: "Translations", key: "translations" }] : []),
     ...(canVolunteer ? [{ href: "/app/admin/volunteers", label: "Volunteers", key: "volunteers" }] : []),

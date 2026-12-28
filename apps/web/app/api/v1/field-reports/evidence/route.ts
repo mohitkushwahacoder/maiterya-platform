@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { attachEvidence, listEvidence, uploadValidation } from "@core/repos/evidence";
-import { listFieldReports } from "@core/repos/platform";
+import { listFieldReports, audit, actorLabel } from "@core/repos/platform";
+import { scanForMalware } from "@core/media/scan";
 import { can } from "@core/auth/permissions";
 import { rateLimit, tooMany } from "@core/http/rate-limit";
 import { ok, badRequest, notFound } from "@core/http/respond";
@@ -80,11 +81,29 @@ export async function POST(req: Request) {
   }
 
   const bytes = Buffer.from(await file.arrayBuffer());
+
+  // malware-scan hook (docs/06 §3.5): runs before the repo is touched. An
+  // unclean verdict is refused with a 422 and audited — never stored.
+  const scan = scanForMalware(bytes, file.name || "unnamed");
+  if (!scan.clean) {
+    audit(user, "evidence.scan_rejected", "field_report", id,
+      `${actorLabel(user)} upload rejected by malware scan: ${scan.signature ?? "infected"}`,
+      { after: { filename: file.name, engine: scan.engine, signature: scan.signature ?? "infected" } });
+    return NextResponse.json(
+      { error: {
+        code: "MALWARE_DETECTED",
+        message: `Upload rejected by malware scanning (${scan.engine}).`,
+        details: [{ from: "scan", text: scan.signature ?? "infected" }],
+      } },
+      { status: 422 },
+    );
+  }
+
   const meta = attachEvidence(
     id,
     { filename: file.name || "unnamed", mime: file.type || "application/octet-stream", size: file.size, bytes },
     { depictsChildren: depicts, consentRecorded: consent },
     user,
   );
-  return ok({ evidence: meta });
+  return ok({ evidence: meta, scan: { engine: scan.engine, clean: true } });
 }

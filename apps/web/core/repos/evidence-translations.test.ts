@@ -49,6 +49,39 @@ describe("evidence (docs/06 §6.2)", () => {
     expect(found!.bytes.length).toBe(3);
     expect(readEvidence("no-such-id")).toBeNull();
   });
+
+  it("strips EXIF metadata at ingest — stored bytes carry no APP1/EXIF segment (docs/06 §3.5)", () => {
+    const r = createFieldReport(input, worker);
+    // minimal structural JPEG: SOI + APP1(EXIF) + DQT + SOS header + entropy + EOI
+    // (JPEG length values count the 2 length bytes: 18-byte payload → length 20, 8 → 10)
+    const exifPayload = Buffer.concat([
+      Buffer.from([0xff, 0xd8]),                          // SOI
+      Buffer.from([0xff, 0xe1, 0x00, 0x14]),              // APP1, length 20
+      Buffer.from("Exif\0\0", "latin1"),
+      Buffer.from([0x4d, 0x4d, 0x00, 0x2a, 0, 0, 0, 8, 0x90, 0x01, 0x07, 0x00]),
+      Buffer.from([0xff, 0xdb, 0x00, 0x45]),              // DQT
+      Buffer.alloc(67, 0x11),
+      Buffer.from([0xff, 0xda, 0x00, 0x0a, 0x01, 0x01, 0x00, 0x02, 0x00, 0x00, 0x3f, 0x00]), // SOS
+      Buffer.from([0x12, 0x34, 0x56]),
+      Buffer.from([0xff, 0xd9]),                          // EOI
+    ]);
+    const meta = attachEvidence(
+      r.id,
+      { filename: "geo-tagged.jpg", mime: "image/jpeg", size: exifPayload.length, bytes: exifPayload },
+      { depictsChildren: false, consentRecorded: false },
+      worker,
+    );
+    const found = readEvidence(meta.id)!;
+    const text = found.bytes.toString("latin1");
+    expect(text).not.toContain("Exif");
+    // SOI / DQT / SOS / EOI survive; the stored size reflects the stripped bytes
+    expect(found.bytes[0]).toBe(0xff);
+    expect(found.bytes[1]).toBe(0xd8);
+    expect(found.bytes.subarray(-2).equals(Buffer.from([0xff, 0xd9]))).toBe(true);
+    expect(found.bytes.length).toBeLessThan(exifPayload.length);
+    expect(meta.size).toBe(found.bytes.length);
+    expect(listEvidence(r.id)[0]!.size).toBe(found.bytes.length);
+  });
 });
 
 describe("translation workflow (docs/06 §3.4)", () => {

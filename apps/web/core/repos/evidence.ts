@@ -2,12 +2,15 @@ import { randomUUID } from "node:crypto";
 import { st } from "@db/client";
 import type { AuthUser } from "../auth/permissions";
 import { actorLabel, audit } from "./platform";
+import { stripImageMetadata } from "../media/sanitize";
 
 /* ── Evidence uploads (docs/06 §6.2) ──
    Private storage, reviewers only: files are attached to field reports and
    never served publicly. Images ≤ 8MB, documents ≤ 10MB (docs/06 §3.5 caps).
    Depicts-children flag enforces the consent-tag rule: child imagery needs
-   a media-consent record before any reuse outside the review workflow. ── */
+   a media-consent record before any reuse outside the review workflow.
+   Metadata (EXIF/XMP/comments) is stripped at ingest (docs/06 §3.5); the
+   malware-scan hook runs at the transport route before the repo is called. ── */
 
 export interface EvidenceMeta {
   id: string;
@@ -60,19 +63,27 @@ export function attachEvidence(
   actor: AuthUser,
 ): EvidenceMeta {
   const id = randomUUID();
+  // strip EXIF/XMP/comments at ingest (docs/06 §3.5). Fail-safe: structural
+  // parse failures keep the original bytes and are recorded in the audit.
+  const sanitized = stripImageMetadata(file.mime, file.bytes);
+  const bytes = sanitized.bytes;
+  const size = bytes.length;
   st(
     `INSERT INTO evidence_files (id, field_report_id, filename, mime, size, depicts_children,
        consent_recorded, uploaded_by, uploaded_by_name, uploaded_at, data)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   ).run(
-    id, fieldReportId, file.filename.slice(0, 200), file.mime, file.size,
+    id, fieldReportId, file.filename.slice(0, 200), file.mime, size,
     flags.depictsChildren ? 1 : 0, flags.consentRecorded ? 1 : 0,
-    actor.id, actorLabel(actor), nowIso(), file.bytes,
+    actor.id, actorLabel(actor), nowIso(), bytes,
   );
   const row = st(`SELECT ${META_COLS} FROM evidence_files WHERE id = ?`).get(id) as EvidenceRow;
   audit(actor, "evidence.upload", "field_report", fieldReportId,
-    `${actorLabel(actor)} attached evidence ${file.filename} (${file.size} bytes)`,
-    { after: { evidenceId: id, mime: file.mime, depictsChildren: flags.depictsChildren } });
+    `${actorLabel(actor)} attached evidence ${file.filename} (${size} bytes)`,
+    { after: {
+      evidenceId: id, mime: file.mime, depictsChildren: flags.depictsChildren,
+      sanitized: { format: sanitized.format, stripped: sanitized.stripped, removed: sanitized.removed },
+    } });
   return rowToMeta(row);
 }
 
