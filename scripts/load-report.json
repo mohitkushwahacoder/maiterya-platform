@@ -1,0 +1,126 @@
+{
+  "base": "http://localhost:3100",
+  "date": "2026-12-28T11:21:47.171Z",
+  "model": {
+    "assumption": "district-level NGO launch peaks ~10 rps sustained; 10x = >= 100 rps offered",
+    "phaseA": {
+      "users": 60,
+      "targetRps": 130,
+      "seconds": 45,
+      "mix": [
+        {
+          "weight": 30,
+          "path": "/",
+          "kind": "page"
+        },
+        {
+          "weight": 10,
+          "path": "/programmes",
+          "kind": "page"
+        },
+        {
+          "weight": 10,
+          "path": "/impact",
+          "kind": "page"
+        },
+        {
+          "weight": 10,
+          "path": "/donate",
+          "kind": "page"
+        },
+        {
+          "weight": 5,
+          "path": "/knowledge?q=plastic",
+          "kind": "page"
+        },
+        {
+          "weight": 20,
+          "path": "/api/v1/verify/MAI-2026-000001",
+          "kind": "api"
+        },
+        {
+          "weight": 10,
+          "path": "/api/v1/donations/config",
+          "kind": "api"
+        },
+        {
+          "weight": 5,
+          "path": "/api/v1/help/contacts",
+          "kind": "api"
+        }
+      ]
+    },
+    "phaseB": {
+      "concurrency": 100,
+      "seconds": 20
+    }
+  },
+  "phaseA": {
+    "rps": 111.8,
+    "n": 5085,
+    "served": 5085,
+    "rateLimited": 0,
+    "httpErrors": 0,
+    "transport": 0,
+    "errorRate": 0,
+    "pages": {
+      "n": 3253,
+      "p50": 74,
+      "p95": 163,
+      "p99": 226,
+      "max": 297
+    },
+    "api": {
+      "n": 1832,
+      "p50": 53,
+      "p95": 131,
+      "p99": 169,
+      "max": 297
+    },
+    "checks": [
+      {
+        "name": "served throughput >= 100 rps (10x expected launch traffic)",
+        "pass": true,
+        "value": "111.8 rps"
+      },
+      {
+        "name": "error rate < 1%",
+        "pass": true,
+        "value": "0%"
+      },
+      {
+        "name": "p95 API reads <= 500ms (NFR-PER-004)",
+        "pass": true,
+        "value": "131ms"
+      },
+      {
+        "name": "p95 pages <= 800ms",
+        "pass": true,
+        "value": "163ms"
+      }
+    ]
+  },
+  "phaseB": {
+    "rps": 335.2,
+    "n": 6704,
+    "served": 6704,
+    "rateLimited": 0,
+    "httpErrors": 0,
+    "transport": 0,
+    "errorRate": 0,
+    "pages": {
+      "n": 4341,
+      "p50": 378,
+      "p95": 455,
+      "p99": 524,
+      "max": 995
+    },
+    "api": {
+      "n": 2363,
+      "p50": 146,
+      "p95": 256,
+      "p99": 289,
+      "max": 651
+    }
+  }
+}

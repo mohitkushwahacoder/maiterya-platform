@@ -3,10 +3,10 @@
 Pre-development documentation package + initial application build for MAITERYA, an Indian NGO working on **climate action** and **child rights**.
 
 **Structure:**
-- [`docs/`](docs/README.md) — the 20-document pre-development package (product, requirements, architecture, legal compliance, roadmap). Start with the [executive summary](docs/00-executive-summary.md).
+- [`docs/`](docs/README.md) — the 24-document package (product, requirements, architecture, legal compliance, roadmap + R4 close-out: a11y audit, runbooks, DPDP review, launch checklist). Start with the [executive summary](docs/00-executive-summary.md).
 - [`apps/web/`](apps/web/) — the web application (Next.js 15 App Router, TypeScript strict, Tailwind v4, Drizzle schema, Zod validation, Vitest tests).
 
-**Status:** R3 scope complete (plus R4-prep hardening) — public bilingual site (EN/HI), volunteer application + review workflows, environmental concern reporting with ticket status, enquiries with routing, session auth with MFA-ready design, permission-checked admin surface; field reports with evidence uploads (EXIF-stripped at ingest, malware-scan hook with EICAR-stub/ClamAV seam), translation workflow, numbered participation certificates with public verification, and the field-report review UI with inline evidence. Donation processing is **deliberately gated off** (see docs/14 legal gates).
+**Status:** R4 scope complete — public bilingual site (EN/HI), volunteer application + review workflows, environmental concern reporting with ticket status, enquiries with routing, session auth with MFA-ready design, permission-checked admin surface; field reports with evidence uploads (EXIF-stripped at ingest, malware-scan hook), translation workflow, numbered participation certificates with public verification, and the dormant donation machinery (gated off, see docs/14 legal gates). **R4 close-out executed:** WCAG 2.2 AA audit (24/24 journeys, `docs/20`), backup/restore drill (28/28, finance covered), load test at 10× launch traffic (111.8 rps, 0 errors, p95 API 131ms), runbooks (`docs/21`), DPDP notice/terms v1.1 in EN+HI (`docs/22`), and the launch checklist with the gate decision: **donations OFF at launch pending L-1 evidence** (`docs/23`).
 
 ## Quick start
 

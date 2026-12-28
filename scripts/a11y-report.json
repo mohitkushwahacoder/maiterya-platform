@@ -1,0 +1,262 @@
+[
+  {
+    "name": "home EN",
+    "url": "http://localhost:3100/",
+    "violations": [],
+    "notes": [],
+    "axe": [],
+    "smallTargets": [],
+    "keyboard": [],
+    "focusGaps": []
+  },
+  {
+    "name": "home HI",
+    "url": "http://localhost:3100/hi",
+    "violations": [],
+    "notes": [],
+    "axe": [],
+    "smallTargets": [],
+    "keyboard": [],
+    "focusGaps": []
+  },
+  {
+    "name": "donate (pre-gate info)",
+    "url": "http://localhost:3100/donate",
+    "violations": [],
+    "notes": [],
+    "axe": [],
+    "smallTargets": [],
+    "keyboard": [],
+    "focusGaps": []
+  },
+  {
+    "name": "refund policy",
+    "url": "http://localhost:3100/refund-policy",
+    "violations": [],
+    "notes": [],
+    "axe": [],
+    "smallTargets": [],
+    "keyboard": [],
+    "focusGaps": []
+  },
+  {
+    "name": "concern form",
+    "url": "http://localhost:3100/concerns",
+    "violations": [],
+    "notes": [],
+    "axe": [],
+    "smallTargets": [],
+    "keyboard": [],
+    "focusGaps": []
+  },
+  {
+    "name": "volunteer application",
+    "url": "http://localhost:3100/get-involved/volunteer",
+    "violations": [],
+    "notes": [],
+    "axe": [],
+    "smallTargets": [],
+    "keyboard": [],
+    "focusGaps": []
+  },
+  {
+    "name": "login",
+    "url": "http://localhost:3100/login",
+    "violations": [],
+    "notes": [],
+    "axe": [],
+    "smallTargets": [],
+    "keyboard": [],
+    "focusGaps": []
+  },
+  {
+    "name": "verify certificate (valid)",
+    "url": "http://localhost:3100/verify/MAI-2026-000001",
+    "violations": [],
+    "notes": [],
+    "axe": [],
+    "smallTargets": [],
+    "keyboard": [],
+    "focusGaps": []
+  },
+  {
+    "name": "verify certificate (invalid)",
+    "url": "http://localhost:3100/verify/MAI-2026-999999",
+    "violations": [],
+    "notes": [],
+    "axe": [],
+    "smallTargets": [],
+    "keyboard": [],
+    "focusGaps": []
+  },
+  {
+    "name": "impact dashboard",
+    "url": "http://localhost:3100/impact",
+    "violations": [],
+    "notes": [],
+    "axe": [],
+    "smallTargets": [],
+    "keyboard": [],
+    "focusGaps": []
+  },
+  {
+    "name": "contact",
+    "url": "http://localhost:3100/contact",
+    "violations": [],
+    "notes": [],
+    "axe": [],
+    "smallTargets": [],
+    "keyboard": [],
+    "focusGaps": []
+  },
+  {
+    "name": "privacy notice",
+    "url": "http://localhost:3100/privacy",
+    "violations": [],
+    "notes": [],
+    "axe": [],
+    "smallTargets": [],
+    "keyboard": [],
+    "focusGaps": []
+  },
+  {
+    "name": "terms",
+    "url": "http://localhost:3100/terms",
+    "violations": [],
+    "notes": [],
+    "axe": [],
+    "smallTargets": [],
+    "keyboard": [],
+    "focusGaps": []
+  },
+  {
+    "name": "privacy notice HI",
+    "url": "http://localhost:3100/hi/privacy",
+    "violations": [],
+    "notes": [],
+    "axe": [],
+    "smallTargets": [],
+    "keyboard": [],
+    "focusGaps": []
+  },
+  {
+    "name": "terms HI",
+    "url": "http://localhost:3100/hi/terms",
+    "violations": [],
+    "notes": [],
+    "axe": [],
+    "smallTargets": [],
+    "keyboard": [],
+    "focusGaps": []
+  },
+  {
+    "name": "programmes",
+    "url": "http://localhost:3100/programmes",
+    "violations": [],
+    "notes": [],
+    "axe": [],
+    "smallTargets": [],
+    "keyboard": [],
+    "focusGaps": []
+  },
+  {
+    "name": "project detail",
+    "url": "http://localhost:3100/projects/green-schools-jaipur",
+    "violations": [],
+    "notes": [],
+    "axe": [],
+    "smallTargets": [],
+    "keyboard": [],
+    "focusGaps": []
+  },
+  {
+    "name": "events",
+    "url": "http://localhost:3100/events",
+    "violations": [],
+    "notes": [],
+    "axe": [],
+    "smallTargets": [],
+    "keyboard": [],
+    "focusGaps": []
+  },
+  {
+    "name": "knowledge search",
+    "url": "http://localhost:3100/knowledge?q=plastic",
+    "violations": [],
+    "notes": [],
+    "axe": [],
+    "smallTargets": [],
+    "keyboard": [],
+    "focusGaps": []
+  },
+  {
+    "name": "child-rights get-help",
+    "url": "http://localhost:3100/child-rights/get-help",
+    "violations": [],
+    "notes": [],
+    "axe": [],
+    "smallTargets": [],
+    "keyboard": [],
+    "focusGaps": []
+  },
+  {
+    "name": "about",
+    "url": "http://localhost:3100/about",
+    "violations": [],
+    "notes": [],
+    "axe": [],
+    "smallTargets": [],
+    "keyboard": [],
+    "focusGaps": []
+  },
+  {
+    "name": "safeguarding policy",
+    "url": "http://localhost:3100/policies/safeguarding",
+    "violations": [],
+    "notes": [],
+    "axe": [],
+    "smallTargets": [],
+    "keyboard": [],
+    "focusGaps": []
+  },
+  {
+    "name": "admin field-report queue",
+    "url": "http://localhost:3100/app/admin/field-reports",
+    "violations": [],
+    "notes": [],
+    "axe": [],
+    "smallTargets": [],
+    "keyboard": [],
+    "focusGaps": []
+  },
+  {
+    "name": "admin finance console",
+    "url": "http://localhost:3100/app/admin/finance",
+    "violations": [],
+    "notes": [],
+    "axe": [],
+    "smallTargets": [],
+    "keyboard": [],
+    "focusGaps": []
+  },
+  {
+    "name": "admin translations",
+    "url": "http://localhost:3100/app/admin/translations",
+    "violations": [],
+    "notes": [],
+    "axe": [],
+    "smallTargets": [],
+    "keyboard": [],
+    "focusGaps": []
+  },
+  {
+    "name": "my dashboard",
+    "url": "http://localhost:3100/app",
+    "violations": [],
+    "notes": [],
+    "axe": [],
+    "smallTargets": [],
+    "keyboard": [],
+    "focusGaps": []
+  }
+]

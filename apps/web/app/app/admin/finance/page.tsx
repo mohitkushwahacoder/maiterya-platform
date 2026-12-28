@@ -64,7 +64,7 @@ export default async function AdminFinancePage() {
         <GateActions enabled={gate.enabled} />
       ) : (
         <div className="card">
-          <h3>Donations gate <span className={`status-chip ${gate.enabled ? "status-ok" : "status-alert"}`}>{gate.enabled ? "enabled" : "dormant"}</span></h3>
+          <h2>Donations gate <span className={`status-chip ${gate.enabled ? "status-ok" : "status-alert"}`}>{gate.enabled ? "enabled" : "dormant"}</span></h2>
           <p className="text-small">
             Gate changes are admin-class actions (settings.manage). Stored metadata:{" "}
             {gate.metadata ? `12AB ${gate.metadata.registration12ab.number} (to ${gate.metadata.registration12ab.validTo}), 80G ${gate.metadata.deduction80g?.number ?? "not verified"}.` : "none recorded."}
@@ -74,7 +74,7 @@ export default async function AdminFinancePage() {
 
       {/* reconciliation */}
       <div className="card">
-        <h3>Daily reconciliation</h3>
+        <h2>Daily reconciliation</h2>
         <p className="text-small">
           Match gateway settlements ↔ payment orders ↔ donations (docs/15 §6). Zero unmatched is the acceptance target (FR-FIN-003).
         </p>

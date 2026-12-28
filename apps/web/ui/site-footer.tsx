@@ -16,7 +16,7 @@ export function SiteFooter() {
             </p>
           </div>
           <nav aria-label="Footer — site">
-            <h3>Explore</h3>
+            <h2>Explore</h2>
             <Link href="/programmes">Programmes</Link>
             <Link href="/projects">Projects</Link>
             <Link href="/campaigns">Campaigns</Link>
@@ -25,14 +25,14 @@ export function SiteFooter() {
             <Link href="/impact">Impact</Link>
           </nav>
           <nav aria-label="Footer — act">
-            <h3>Get involved</h3>
+            <h2>Get involved</h2>
             <Link href="/get-involved/volunteer">Volunteer</Link>
             <Link href="/partners">Partner with us</Link>
             <Link href="/donate">Donate</Link>
             <Link href="/child-rights/get-help">Get help: 112 · 1098</Link>
           </nav>
           <nav aria-label="Footer — policies">
-            <h3>Policies</h3>
+            <h2>Policies</h2>
             <Link href="/privacy">Privacy notice</Link>
             <Link href="/terms">Terms of use</Link>
             <Link href="/policies/safeguarding">Safeguarding</Link>

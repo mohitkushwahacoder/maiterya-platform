@@ -90,7 +90,7 @@ export function GateActions({ enabled }: { enabled: boolean }) {
 
   return (
     <div className="card">
-      <h3>Donations gate <span className={`status-chip ${enabled ? "status-ok" : "status-alert"}`}>{enabled ? "enabled" : "dormant"}</span></h3>
+      <h2>Donations gate <span className={`status-chip ${enabled ? "status-ok" : "status-alert"}`}>{enabled ? "enabled" : "dormant"}</span></h2>
       {enabled ? (
         <>
           <p className="text-small">

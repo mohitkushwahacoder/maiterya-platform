@@ -30,6 +30,10 @@ This directory contains the complete pre-development documentation package for t
 | 17 | [Phased development roadmap](17-roadmap.md) | R1–R5 releases, dependency map, definition of done |
 | 18 | [Testing strategy & acceptance criteria](18-testing-strategy.md) | Layers, security suite, traceability matrix, release ritual |
 | 19 | [Risks, dependencies & open questions](19-risks-open-questions.md) | Risk register, dependencies, OQ list, decision log |
+| 20 | [R4 accessibility audit](20-accessibility-audit.md) | WCAG 2.2 AA audit method, findings, fixes, manual checklist |
+| 21 | [Operations runbooks](21-runbooks.md) | Deploy, backup/restore + drill, donation gate, incidents, DPDP requests |
+| 22 | [DPDP wording review](22-dpdp-review.md) | Privacy notice + terms v1.1 wording findings and dispositions |
+| 23 | [Launch checklist & gate decision](23-launch-checklist.md) | MVP acceptance, R4 close-out, finance checklist, donations OFF at launch |
 
 ## Conventions used across the package
 
@@ -43,3 +47,4 @@ This directory contains the complete pre-development documentation package for t
 | Version | Date | Change |
 |---|---|---|
 | 1.0 (draft) | 2026-12-26 | Initial package for review |
+| 1.1 | 2026-12-28 | R4 close-out additions: 20 accessibility audit, 21 runbooks, 22 DPDP wording review, 23 launch checklist & gate decision; roadmap status updated |

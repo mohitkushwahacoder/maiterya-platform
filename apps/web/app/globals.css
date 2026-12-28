@@ -18,9 +18,9 @@
 
   /* status colours — semantic, never mission colours (09 §5) */
   --color-status-ok: oklch(0.55 0.10 150);
-  --color-status-warn: oklch(0.68 0.12 85);
+  --color-status-warn: oklch(0.55 0.12 85);   /* >= 4.5:1 with white chip text */
   --color-status-danger: oklch(0.50 0.13 25);
-  --color-status-neutral: oklch(0.60 0.015 250);
+  --color-status-neutral: oklch(0.52 0.015 250); /* >= 4.5:1 with white chip text */
 }
 
 html {
@@ -520,6 +520,9 @@ p {
 }
 .breadcrumb a {
   color: var(--color-earth);
+  /* WCAG 1.4.1 link-in-text-block: underline so the link is not
+     colour-only inside the muted breadcrumb sentence */
+  text-decoration: underline;
 }
 
 /* ─────────────── forms ─────────────── */
@@ -547,6 +550,14 @@ p {
 .field textarea {
   resize: vertical;
 }
+/* checkboxes/radios: undo text-input sizing, enforce WCAG 2.5.8 24x24 target */
+input[type="checkbox"],
+input[type="radio"] {
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0;
+  flex: none;
+}
 fieldset.field {
   border: 1px solid var(--color-line);
   border-radius: 0.6rem;
@@ -570,6 +581,9 @@ fieldset.field legend {
 }
 .checkbox-label input {
   margin-top: 0.2rem;
+  width: 1.5rem;
+  height: 1.5rem;
+  flex: none;
 }
 .form-error {
   background: var(--color-status-danger);
@@ -680,7 +694,7 @@ form .btn {
 .brand {
   display: flex;
   align-items: center;
-  gap: 0.6rem;
+  gap: 0.45rem; /* compensates the whitespace text node (label-in-name fix) */
   text-decoration: none;
   color: var(--color-ink);
   letter-spacing: 0.12em;
@@ -722,6 +736,10 @@ form .btn {
   padding: 0.25rem 0.1rem;
   border-radius: 0.35rem;
   white-space: nowrap;
+  /* WCAG 2.5.8 target size: standalone nav targets need >= 24x24 */
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
 }
 .nav-primary a:hover {
   color: var(--color-earth-dark);
@@ -829,7 +847,7 @@ form .btn {
   color: #aab2bd;
   max-width: 34ch;
 }
-.footer-grid h3 {
+.footer-grid h2 {
   color: #fff;
   font-size: 0.85rem;
   text-transform: uppercase;
@@ -845,6 +863,10 @@ form .btn {
   color: #c7ccd4;
   text-decoration: none;
   font-size: 0.92rem;
+  /* WCAG 2.5.8 target size: standalone footer targets need >= 24x24 */
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
 }
 .footer-grid a:hover {
   color: #fff;
@@ -858,6 +880,9 @@ form .btn {
 }
 .footer-bottom a {
   color: #c7ccd4;
+  /* WCAG 1.4.1 use-of-colour: inline link inside a sentence must be
+     distinguishable without relying on colour (axe link-in-text-block) */
+  text-decoration: underline;
 }
 
 /* ─────────────── workspace / admin ─────────────── */

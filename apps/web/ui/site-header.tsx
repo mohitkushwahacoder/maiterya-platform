@@ -26,8 +26,10 @@ export function SiteHeader() {
   return (
     <header className="site-header">
       <div className="container header-inner">
-        <Link href="/" className="brand" aria-label="MAITERYA home">
-          <span className="brand-mark" aria-hidden="true">म</span>
+        <Link href="/" className="brand" aria-label="म MAITERYA home">
+          {/* the DOM text node space keeps the accessible name in sync with the
+              rendered text (WCAG 2.5.3 label-in-name, axe label-content-name-mismatch) */}
+          <span className="brand-mark" aria-hidden="true">म</span>{" "}
           <span className="brand-name">MAITERYA</span>
         </Link>
 

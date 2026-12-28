@@ -86,6 +86,12 @@ export const HiHomePage = async () => {
               <Link href="/child-rights/get-help">सभी सहायता संपर्क →</Link>
             </p>
           </div>
+          <p className="text-small">
+            <Link href="/hi/privacy">गोपनीयता सूचना</Link> ·{" "}
+            <Link href="/hi/terms">उपयोग की शर्तें</Link> ·{" "}
+            <Link href="/policies/safeguarding">सुरक्षा नीति</Link> ·{" "}
+            <Link href="/refund-policy">रिफंड नीति</Link>
+          </p>
         </div>
       </section>
     </div>
