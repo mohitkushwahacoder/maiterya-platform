@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { readEvidence } from "@core/repos/evidence";
-import { listFieldReports } from "@core/repos/platform";
+import { visibleFieldReports } from "@core/repos/platform";
 import { can } from "@core/auth/permissions";
 import { rateLimit, tooMany } from "@core/http/rate-limit";
 import { requireStaff } from "@core/auth/session";
@@ -37,13 +37,14 @@ export async function GET(
     );
   }
 
-  // approver-class sees every report's evidence; submitters see their own
-  const reports = listFieldReports(
-    can(user, "field_report.approve") ? {} : { submitterId: user.id },
-  );
+  // approver-class sees every in-scope report's evidence (R5: coordinators only
+  // their geography); submitters see their own. Scope-aware visibility list is
+  // the single gate — it never diverges from the report routes.
+  const reports = visibleFieldReports(user);
+  const parentVisible = reports.some((r) => r.id === found.meta.fieldReportId);
   const owns = reports.some((r) => r.id === found.meta.fieldReportId && r.submitterId === user.id);
-  const approverClass = can(user, "field_report.approve") || user.roles.includes("safeguarding_officer");
-  if (!owns && !approverClass) {
+  const sgClass = user.roles.includes("safeguarding_officer"); // child-safety review override
+  if (!owns && !parentVisible && !sgClass) {
     return NextResponse.json(
       { error: { code: "FORBIDDEN", message: "Evidence is restricted to reviewers of this report.", details: [] } },
       { status: 403 },

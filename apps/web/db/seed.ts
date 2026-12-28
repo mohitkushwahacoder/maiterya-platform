@@ -4,14 +4,24 @@ import type Database from "better-sqlite3";
    so the file-backed store serves exactly what the in-memory demo mode did.
    Safe to re-run: INSERT only happens when the target table is empty. ── */
 
-const DEMO_USERS: [string, string, string[], "en" | "hi", string][] = [
-  // id, email, roles, lang, password (demo credentials, docs/06 §1)
-  ["u-admin", "admin@maiterya.example", ["admin"], "en", "ChangeMe!Admin123"],
-  ["u-rev", "reviewer@maiterya.example", ["programme_manager"], "en", "ChangeMe!Review123"],
-  ["u-writer", "writer@maiterya.example", ["content_editor"], "en", "ChangeMe!Writer123"],
-  ["u-crev", "contentreview@maiterya.example", ["content_reviewer"], "en", "ChangeMe!CReview123"],
-  ["u-finance", "finance@maiterya.example", ["finance_manager"], "en", "ChangeMe!Finance123"],
+const DEMO_USERS: [string, string, string[], string, string, string][] = [
+  // id, email, roles, scopes, lang, password (demo credentials, docs/06 §1)
+  ["u-admin", "admin@maiterya.example", ["admin"], "global", "en", "ChangeMe!Admin123"],
+  ["u-rev", "reviewer@maiterya.example", ["programme_manager"], "global", "en", "ChangeMe!Review123"],
+  ["u-writer", "writer@maiterya.example", ["content_editor"], "global", "en", "ChangeMe!Writer123"],
+  ["u-crev", "contentreview@maiterya.example", ["content_reviewer"], "global", "en", "ChangeMe!CReview123"],
+  ["u-finance", "finance@maiterya.example", ["finance_manager"], "global", "en", "ChangeMe!Finance123"],
+  // R5 coordinator demo accounts: state + district scope (docs/05 §4 rule 2)
+  ["u-raj-coord", "raj.coordinator@maiterya.example", ["state_coordinator"], "state:raj", "en", "ChangeMe!Coord123"],
+  ["u-jaipur-coord", "jaipur.coordinator@maiterya.example", ["district_coordinator"], "district:raj-jaipur", "en", "ChangeMe!Dist123"],
 ];
+
+/** scope shorthand → the scopes JSON persisted on the users row */
+const scopeJson = (s: string): string => {
+  if (s === "global") return JSON.stringify([{ type: "global" }]);
+  const [type, ref] = s.split(":");
+  return JSON.stringify([{ type, ref }]);
+};
 
 export const DEMO_TOTP_SECRET = "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP"; // demo admin fixed secret (session.ts parity)
 
@@ -22,13 +32,13 @@ export function seedIfEmpty(conn: Database.Database): void {
       `INSERT INTO users (id, email, name, roles, scopes, preferred_language, status, mfa, password_hash, totp_secret, created_at, last_seen_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL)`,
     );
-    for (const [id, email, roles, lang, password] of DEMO_USERS) {
+    for (const [id, email, roles, scopes, lang, password] of DEMO_USERS) {
       ins.run(
         id,
         email,
         email.split("@")[0]!,
         JSON.stringify(roles),
-        JSON.stringify([{ type: "global" }]),
+        scopeJson(scopes),
         lang,
         "active",
         roles.includes("admin") ? 1 : 0,
@@ -216,5 +226,56 @@ export function seedIfEmpty(conn: Database.Database): void {
       "Neighbourhood clean-up drives with waste weighed and routed to authorised recyclers.", 9);
     ins.run("pr3", "know-your-rights", "Know Your Rights Programme", "अपने अधिकार जानें कार्यक्रम", "child_rights",
       "Rights-awareness sessions in schools and communities with NCPCR-aligned material.", 7);
+  }
+
+  /* ── R5 coordinator-scope demo data: queue rows across states so a scoped
+     coordinator sees only their geography in every queue. ── */
+
+  const frCount = conn.prepare("SELECT COUNT(*) AS n FROM field_reports").get() as { n: number };
+  if (frCount.n === 0) {
+    const ins = conn.prepare(
+      `INSERT INTO field_reports (id, project_id, activity_type, state_id, district_id, activity_date,
+         attendance_adults, attendance_children, volunteer_hours, narrative, submitter_id, submitter_name,
+         status, reviewer_note, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'submitted', NULL, ?, ?)`,
+    );
+    const t = "2026-12-20T09:00:00.000Z";
+    ins.run("fr-demo-1", "p1", "plantation", "raj", "raj-jaipur", "2026-12-18", 14, 8, 18,
+      "Plantation at Mansarovar Central Park with the resident welfare association; saplings adopted by households.",
+      "u-raj-coord", "State Coordinator", t, t);
+    ins.run("fr-demo-2", "p2", "cleanup", "del", "del-east", "2026-12-19", 22, 0, 26,
+      "Yamuna bank clean-up near ITO stretch; waste segregated and handed to authorised recyclers.",
+      "u-rev", "Programme Manager", t, t);
+    ins.run("fr-demo-3", "p3", "education_session", "raj", "raj-ajmer", "2026-12-21", 6, 31, 12,
+      "RTE awareness session for parents and teachers at the District Institute of Education, Ajmer.",
+      "u-raj-coord", "State Coordinator", t, t);
+  }
+
+  const vaCount = conn.prepare("SELECT COUNT(*) AS n FROM volunteer_applications").get() as { n: number };
+  if (vaCount.n === 0) {
+    const ins = conn.prepare(
+      `INSERT INTO volunteer_applications (id, name, email, phone, state_id, district_id, city, interests,
+         availability, preferred_mode, skills, source, consent_version, submitted_at, status, review_note, decided_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'v1', ?, 'submitted', NULL, NULL)`,
+    );
+    ins.run("va-demo-1", "Meera Sharma", "meera.sharma@example.org", null, "raj", "raj-jaipur", "Jaipur",
+      JSON.stringify(["plantation", "climate"]), "weekends", "field", null, null, "2026-12-18T05:00:00.000Z");
+    ins.run("va-demo-2", "Arjun Verma", "arjun.verma@example.org", null, "del", "del-new", "New Delhi",
+      JSON.stringify(["cleanup"]), "weekends", "both", null, null, "2026-12-19T05:00:00.000Z");
+    ins.run("va-demo-3", "Sneha Rao", "sneha.rao@example.org", null, "kar", "kar-bengaluru", "Bengaluru",
+      JSON.stringify(["education", "child_rights"]), "evenings", "online", null, null, "2026-12-20T05:00:00.000Z");
+  }
+
+  const ecCount = conn.prepare("SELECT COUNT(*) AS n FROM environmental_concerns").get() as { n: number };
+  if (ecCount.n === 0) {
+    const ins = conn.prepare(
+      `INSERT INTO environmental_concerns (id, ticket_no, category, description, state_id, district_id,
+         locality, observed_on, contact_email, status, submitted_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'submitted', ?)`,
+    );
+    ins.run("ec-demo-1", "ECD-2026-100241", "waste", "Mixed waste dumping behind the weekly market, near the community hall — repeating every market day.",
+      "raj", "raj-jaipur", "Mansarovar", "2026-12-15", null, "2026-12-16T06:00:00.000Z");
+    ins.run("ec-demo-2", "ECD-2026-100387", "plastic", "Single-use plastic litter along the Yamuna jogging track; burnt patch near the steps.",
+      "del", "del-east", "ITO", "2026-12-17", null, "2026-12-18T06:00:00.000Z");
   }
 }

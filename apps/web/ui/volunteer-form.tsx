@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { GEO_STATES } from "@core/domain/geo";
 
 /* ── Public volunteer application form (FR-VOL-001: honeypot + consent version recorded) ── */
 
@@ -12,13 +13,7 @@ const INTERESTS = [
   { value: "education", label: "Education programmes" },
 ] as const;
 
-const STATES = [
-  { id: "raj", name: "Rajasthan" },
-  { id: "del", name: "Delhi" },
-  { id: "up", name: "Uttar Pradesh" },
-  { id: "kar", name: "Karnataka" },
-  { id: "mah", name: "Maharashtra" },
-];
+const STATES = GEO_STATES.map((s) => ({ id: s.id, name: s.nameEn }));
 
 export function VolunteerForm() {
   const [done, setDone] = useState(false);

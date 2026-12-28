@@ -1,7 +1,8 @@
 import { requireStaff } from "@core/auth/session";
 import { can } from "@core/auth/permissions";
-import { listFieldReports } from "@core/repos/platform";
+import { visibleFieldReports } from "@core/repos/platform";
 import { listEvidence } from "@core/repos/evidence";
+import { geoLabel } from "@core/domain/geo";
 import { AdminLayout } from "@ui/admin-layout";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -28,9 +29,10 @@ const STATUS_CHIP: Record<string, string> = {
   rejected: "archived",
 };
 
-/** Field-report queue + review (docs/06 §6.1). Approvers see every report;
- * field officers see their own drafts/submissions. Rows link to the review
- * view where evidence renders inline for reviewer-class roles. */
+/** Field-report queue + review (docs/06 §6.1). Approvers see their scope ∪
+ * own submissions (R5); field officers see their own drafts/submissions. Rows
+ * link to the review view where evidence renders inline for reviewer-class
+ * roles. */
 export default async function AdminFieldReportsPage() {
   const jar = await cookies();
   const token = jar.get("maiterya_session")?.value;
@@ -42,7 +44,7 @@ export default async function AdminFieldReportsPage() {
   const canSubmit = can(user, "field_report.submit");
   if (!canApprove && !canSubmit) redirect("/app/admin");
 
-  const rows = listFieldReports(canApprove ? {} : { submitterId: user.id });
+  const rows = visibleFieldReports(user);
 
   return (
     <AdminLayout
@@ -78,7 +80,7 @@ export default async function AdminFieldReportsPage() {
                   <tr key={r.id}>
                     <td>{ACTIVITY_LABEL[r.activityType] ?? r.activityType}</td>
                     <td className="text-small">{r.activityDate}</td>
-                    <td className="text-small"><code>{r.projectId}</code><br /><span className="text-muted">{r.stateId} · {r.districtId}</span></td>
+                    <td className="text-small"><code>{r.projectId}</code><br /><span className="text-muted">{geoLabel(r.stateId, r.districtId)}</span></td>
                     <td className="text-small">{r.attendanceAdults} adults · {r.attendanceChildren} children</td>
                     <td className="text-small">{r.volunteerHours}</td>
                     <td className="text-small">{r.submitterName}</td>

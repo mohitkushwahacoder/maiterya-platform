@@ -88,6 +88,22 @@ export const applicationReviewSchema = z.object({
   note: trimmed(0, 2000).optional().or(z.literal("")),
 });
 
+/* ── Coordinator scope assignment (R5: state/district scope enforcement) ── */
+
+export const scopeSetSchema = z.object({
+  scopes: z
+    .array(
+      z.object({
+        type: z.enum(["global", "state", "district", "project"]),
+        ref: z.string().trim().min(1).max(64).optional(),
+      }),
+    )
+    .min(1)
+    .max(10),
+  reason: trimmed(3, 500),
+});
+export type ScopeSetInput = z.infer<typeof scopeSetSchema>;
+
 export const fieldReportSchema = z.object({
   projectId: z.string().min(1),
   activityType: z.enum([

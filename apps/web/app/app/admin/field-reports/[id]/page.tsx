@@ -1,6 +1,7 @@
 import { requireStaff } from "@core/auth/session";
 import { can } from "@core/auth/permissions";
-import { listFieldReports } from "@core/repos/platform";
+import { visibleFieldReports } from "@core/repos/platform";
+import { geoLabel } from "@core/domain/geo";
 import { listEvidence, type EvidenceMeta } from "@core/repos/evidence";
 import { AdminLayout } from "@ui/admin-layout";
 import { ReportActions } from "@ui/report-actions";
@@ -70,7 +71,7 @@ function EvidenceGrid({ files }: { files: EvidenceMeta[] }) {
 
 /** Review view for one field report: full narrative, inline evidence, and the
  * workflow transitions (docs/06 §6.1). Page-level authorisation mirrors the
- * API: approvers see every report, submitters their own. */
+ * API (R5): approvers see their scope ∪ own submissions, submitters their own. */
 export default async function ReviewFieldReportPage({
   params,
 }: {
@@ -87,7 +88,7 @@ export default async function ReviewFieldReportPage({
   if (!canApprove && !canSubmit) redirect("/app/admin");
 
   const { id } = await params;
-  const rows = listFieldReports(canApprove ? {} : { submitterId: user.id });
+  const rows = visibleFieldReports(user);
   const report = rows.find((r) => r.id === id);
   if (!report) redirect("/app/admin/field-reports");
 
@@ -111,7 +112,7 @@ export default async function ReviewFieldReportPage({
           <h2>Report</h2>
           <dl className="detail-list">
             <div><dt>Project</dt><dd><code>{report.projectId}</code></dd></div>
-            <div><dt>Geography</dt><dd>{report.stateId} · {report.districtId}</dd></div>
+            <div><dt>Geography</dt><dd>{geoLabel(report.stateId, report.districtId)}</dd></div>
             <div><dt>Activity date</dt><dd>{report.activityDate}</dd></div>
             <div><dt>Attendance</dt><dd>{report.attendanceAdults} adults · {report.attendanceChildren} children</dd></div>
             <div><dt>Volunteer hours</dt><dd>{report.volunteerHours}</dd></div>

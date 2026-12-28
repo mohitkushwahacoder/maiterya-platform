@@ -66,38 +66,40 @@ export function slugify(input: string): string {
 const nowIso = () => new Date().toISOString();
 
 interface ArticleRow {
-  id: string; slug: string; title: string; title_hi: string | null; excerpt: string;
-  excerpt_hi: string | null; category: string; mission_area: string; safety_critical: number;
-  body: string; body_hi: string | null; status: string; author_id: string; author_name: string;
-  reviewer_id: string | null; reviewer_name: string | null; created_at: string;
-  updated_at: string; published_at: string | null;
+  id: string; slug: string; title: string; titleHi: string | null; excerpt: string;
+  excerptHi: string | null; category: string; missionArea: string; safetyCritical: number;
+  body: string; bodyHi: string | null; status: string; authorId: string; authorName: string;
+  reviewerId: string | null; reviewerName: string | null; createdAt: string;
+  updatedAt: string; publishedAt: string | null;
 }
 
 const ART_COLS = `id, slug, title, title_hi AS titleHi, excerpt, excerpt_hi AS excerptHi, category,
-  mission_area AS missionArea, safety_critical, body, body_hi AS bodyHi, status, author_id AS authorId,
+  mission_area AS missionArea, safety_critical AS safetyCritical, body, body_hi AS bodyHi, status, author_id AS authorId,
   author_name AS authorName, reviewer_id AS reviewerId, reviewer_name AS reviewerName,
   created_at AS createdAt, updated_at AS updatedAt, published_at AS publishedAt`;
 
+// mapper reads the SELECT aliases (camelCase) — the old snake_case reads
+// silently produced undefined fields (found while wiring R5 scope enforcement)
 const rowToArticle = (r: ArticleRow): Article => ({
   id: r.id,
   slug: r.slug,
   title: r.title,
-  titleHi: r.title_hi,
+  titleHi: r.titleHi,
   excerpt: r.excerpt,
-  excerptHi: r.excerpt_hi,
+  excerptHi: r.excerptHi,
   category: r.category as ArticleCategory,
-  missionArea: r.mission_area as MissionArea,
-  safetyCritical: r.safety_critical === 1,
+  missionArea: r.missionArea as MissionArea,
+  safetyCritical: r.safetyCritical === 1,
   body: JSON.parse(r.body) as ArticleBlock[],
-  bodyHi: r.body_hi ? (JSON.parse(r.body_hi) as ArticleBlock[]) : null,
+  bodyHi: r.bodyHi ? (JSON.parse(r.bodyHi) as ArticleBlock[]) : null,
   status: r.status as ContentStatus,
-  authorId: r.author_id,
-  authorName: r.author_name,
-  reviewerId: r.reviewer_id,
-  reviewerName: r.reviewer_name,
-  createdAt: r.created_at,
-  updatedAt: r.updated_at,
-  publishedAt: r.published_at,
+  authorId: r.authorId,
+  authorName: r.authorName,
+  reviewerId: r.reviewerId,
+  reviewerName: r.reviewerName,
+  createdAt: r.createdAt,
+  updatedAt: r.updatedAt,
+  publishedAt: r.publishedAt,
 });
 
 export type Transition =

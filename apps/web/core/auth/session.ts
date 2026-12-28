@@ -16,6 +16,9 @@ const DEMO_USERS = new Map<string, { password: string }>([
   ["writer@maiterya.example", { password: "ChangeMe!Writer123" }],
   ["contentreview@maiterya.example", { password: "ChangeMe!CReview123" }],
   ["finance@maiterya.example", { password: "ChangeMe!Finance123" }],
+  // R5 coordinator demo logins — scoped accounts (db/seed.ts carries the scopes)
+  ["raj.coordinator@maiterya.example", { password: "ChangeMe!Coord123" }],
+  ["jaipur.coordinator@maiterya.example", { password: "ChangeMe!Dist123" }],
 ]);
 
 interface LoginRecord {
@@ -87,6 +90,19 @@ export async function resolveSession(token: string): Promise<AuthUser | null> {
     return null;
   }
   const user = JSON.parse(row.user_json) as AuthUser & { email?: string };
+  // R5: roles/scopes are re-resolved from the users registry on every request
+  // so role revocation and scope changes take effect immediately, not at next
+  // login (the session snapshot is only a fallback for missing rows).
+  const fresh = st(`SELECT roles, scopes FROM users WHERE id = ?`).get(user.id) as
+    | { roles: string; scopes: string }
+    | undefined;
+  if (fresh) {
+    return {
+      id: user.id,
+      roles: JSON.parse(fresh.roles) as AuthUser["roles"],
+      scopes: JSON.parse(fresh.scopes) as AuthUser["scopes"],
+    };
+  }
   return { id: user.id, roles: user.roles, scopes: user.scopes };
 }
 

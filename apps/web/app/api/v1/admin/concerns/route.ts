@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { repos } from "@core/repos/demo";
 import { audit } from "@core/repos/platform";
-import { can } from "@core/auth/permissions";
+import { can, canOnRecord, inScope } from "@core/auth/permissions";
 import { rateLimit, tooMany } from "@core/http/rate-limit";
 import { parseBody, ok, notFound, badRequest } from "@core/http/respond";
 import { requireStaff } from "@core/auth/session";
@@ -31,7 +31,9 @@ function forbidden() {
   );
 }
 
-/** GET /api/v1/admin/concerns — review queue (contact e-mail masked in list view). */
+/** GET /api/v1/admin/concerns — review queue, scope-filtered (R5):
+ * coordinators see concerns from their state/district only. Contact e-mail
+ * masked in list view. */
 export async function GET(req: Request) {
   const rl = rateLimit(req, "read");
   if (!rl.ok) return tooMany(rl.retryAfter);
@@ -39,7 +41,8 @@ export async function GET(req: Request) {
   const user = await requireStaff(req);
   if (!user || !can(user, "concern.review")) return forbidden();
 
-  const rows = await repos().concerns.listAll();
+  const all = await repos().concerns.listAll();
+  const rows = all.filter((c) => inScope(user, { scope: { stateId: c.stateId, districtId: c.districtId } }));
   return ok({ concerns: rows });
 }
 
@@ -60,6 +63,14 @@ export async function POST(req: Request) {
   const all = await repos().concerns.listAll();
   const current = all.find((c) => c.id === id);
   if (!current) return notFound("Concern not found.");
+
+  // R5 scope gate: coordinators can only advance concerns inside their geography
+  if (!canOnRecord(user, "concern.review", { scope: { stateId: current.stateId, districtId: current.districtId } })) {
+    return NextResponse.json(
+      { error: { code: "FORBIDDEN", message: "Your scope does not cover this state/district.", details: [] } },
+      { status: 403 },
+    );
+  }
 
   const allowed = CONCERN_TRANSITIONS[current.status] ?? [];
   if (!allowed.includes(parsed.data.status)) {

@@ -1,6 +1,7 @@
 import { requireStaff } from "@core/auth/session";
-import { can } from "@core/auth/permissions";
+import { can, inScope, geoScope } from "@core/auth/permissions";
 import { repos } from "@core/repos/demo";
+import { geoLabel } from "@core/domain/geo";
 import { AdminLayout, consoleRoles } from "@ui/admin-layout";
 import { QueueActions } from "@ui/queue-actions";
 import { cookies } from "next/headers";
@@ -27,7 +28,12 @@ export default async function AdminConcernsPage() {
     );
   }
 
-  const rows = await repos().concerns.listAll();
+  const all = await repos().concerns.listAll();
+  const rows = all.filter((c) => inScope(user, { scope: { stateId: c.stateId, districtId: c.districtId } }));
+  const g = geoScope(user);
+  const scopeNote = g === "all"
+    ? "You review concerns from every state."
+    : `Scope (R5): you review concerns from ${g.stateIds.length ? `your state(s): ${g.stateIds.join(", ")}` : ""}${g.districtIds.length ? ` your district(s): ${g.districtIds.join(", ")}` : ""}.`;
 
   return (
     <AdminLayout
@@ -36,6 +42,7 @@ export default async function AdminConcernsPage() {
       title="Concern reports"
       sub="submitted → under review → needs info / assigned → action recorded → closed. Submitters track progress by ticket number."
     >
+      <p className="help-text">{scopeNote}</p>
       {rows.length === 0 ? (
         <div className="empty-state">
           <p>No concern reports yet. The public form feeds this queue.</p>
@@ -60,7 +67,8 @@ export default async function AdminConcernsPage() {
                   <td><span className="chip chip-child-rights">{r.category}</span></td>
                   <td className="text-small" style={{ maxWidth: "36ch" }}>{r.description.slice(0, 120)}{r.description.length > 120 ? "…" : ""}</td>
                   <td className="text-small">
-                    {r.stateId}{r.districtId ? ` · ${r.districtId}` : ""}{r.locality ? <><br />{r.locality}</> : null}
+                    {geoLabel(r.stateId, r.districtId)}
+                    {r.locality ? <><br />{r.locality}</> : null}
                     <br /><span className="text-muted">seen {r.observedOn}</span>
                   </td>
                   <td><span className={`status-chip status-${r.status === "submitted" ? "draft" : r.status === "closed" ? "archived" : "in_review"}`}>{r.status}</span></td>

@@ -1,16 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import { GEO_STATES } from "@core/domain/geo";
 
 /* ── Environmental concern report form + ticket status check (FR-FLD-005) ── */
 
-const STATES = [
-  { id: "raj", name: "Rajasthan" },
-  { id: "del", name: "Delhi" },
-  { id: "up", name: "Uttar Pradesh" },
-  { id: "kar", name: "Karnataka" },
-  { id: "mah", name: "Maharashtra" },
-];
+const STATES = GEO_STATES.map((s) => ({ id: s.id, name: s.nameEn }));
 
 export function ConcernForm() {
   const [done, setDone] = useState<string | null>(null);

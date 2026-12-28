@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { st } from "@db/client";
-import type { AuthUser } from "../auth/permissions";
+import { isValidStateRef, isValidDistrictRef } from "../domain/geo";
+import { can as canCapability, geoScope, type AuthUser } from "../auth/permissions";
 
 /* ── Platform services (audit, notifications, users, field reports, impact) ──
    SQLite-backed implementations behind the repo seams (ADR-003 amendment).
@@ -207,6 +208,65 @@ export function touchLastSeen(id: string): void {
   st(`UPDATE users SET last_seen_at = ? WHERE id = ?`).run(nowIso(), id);
 }
 
+/* ─────────── coordinator scope assignment (R5: state/district scope enforcement) ─────────── */
+
+export interface ScopeEntry {
+  type: "global" | "state" | "district" | "project";
+  ref?: string;
+}
+
+/**
+ * Set a user's authoritative scope list (docs/05 §4 rule 2 enforcement seam).
+ * Validation: refs must resolve to real geography (geo module) or a real
+ * project; global needs no ref. The Postgres target carries the same data on
+ * user_roles.scope_type/scope_ref per grant (docs/11 §identity).
+ */
+export function setUserScopes(
+  targetId: string,
+  scopes: ScopeEntry[],
+  actor: AuthUser,
+  reason: string,
+): UserRecord | { error: "not_found" | "empty_scope" | "invalid_scope" } {
+  if (scopes.length === 0) return { error: "empty_scope" };
+  const row = st(`SELECT * FROM users WHERE id = ?`).get(targetId) as UserRow | undefined;
+  if (!row) return { error: "not_found" };
+  const current = rowToUser(row);
+
+  const seen = new Set<string>();
+  const clean: ScopeEntry[] = [];
+  for (const s of scopes) {
+    if (s.type === "global") {
+      if (s.ref) return { error: "invalid_scope" };
+      clean.push({ type: "global" });
+      continue;
+    }
+    const ref = (s.ref ?? "").trim();
+    if (!ref) return { error: "invalid_scope" };
+    if (s.type === "state" && !isValidStateRef(ref)) return { error: "invalid_scope" };
+    if (s.type === "district" && !isValidDistrictRef(ref)) return { error: "invalid_scope" };
+    if (s.type === "project") {
+      const p = st(`SELECT id FROM public_projects WHERE id = ?`).get(ref);
+      if (!p) return { error: "invalid_scope" };
+    }
+    const key = `${s.type}:${ref}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    clean.push({ type: s.type, ref });
+  }
+
+  const updated: UserRecord = { ...current, scopes: clean };
+  st(`UPDATE users SET scopes = ? WHERE id = ?`).run(JSON.stringify(clean), targetId);
+  audit(
+    actor,
+    "user.scope.set",
+    "user",
+    targetId,
+    `${actorLabel(actor)} set scope of ${current.email} to ${clean.map((s) => (s.type === "global" ? "global" : `${s.type}:${s.ref}`)).join(" + ") || "none"} — reason: ${reason}`,
+    { before: { scopes: current.scopes }, after: { scopes: clean } },
+  );
+  return updated;
+}
+
 /* ────────────────── field reports (docs/06 §6.1, P1) ────────────────── */
 
 export type FieldReportStatus = "draft" | "submitted" | "returned" | "approved" | "rejected";
@@ -257,6 +317,11 @@ const REPORT_COLS = `id, project_id AS projectId, activity_type AS activityType,
 const getReport = (id: string): FieldReport | undefined =>
   st(`SELECT ${REPORT_COLS} FROM field_reports WHERE id = ?`).get(id) as FieldReport | undefined;
 
+/** Public-by-id accessor for route-level scope checks (R5). */
+export function getFieldReport(id: string): FieldReport | undefined {
+  return getReport(id);
+}
+
 export function createFieldReport(input: FieldReportInput, submitter: AuthUser): FieldReport {
   const id = randomUUID();
   const now = nowIso();
@@ -304,10 +369,46 @@ export function transitionFieldReport(
   return { ok: true, report: getReport(id)! };
 }
 
-export function listFieldReports(opts: { submitterId?: string } = {}): FieldReport[] {
+export function listFieldReports(
+  opts: { submitterId?: string; stateIds?: string[]; districtIds?: string[] } = {},
+): FieldReport[] {
+  const conds: string[] = [];
+  const params: unknown[] = [];
+  if (opts.submitterId) {
+    conds.push("submitter_id = ?");
+    params.push(opts.submitterId);
+  }
+  // R5 scope filtering: rows from the user's states OR districts only
+  if ((opts.stateIds?.length ?? 0) + (opts.districtIds?.length ?? 0) > 0) {
+    const or: string[] = [];
+    if (opts.stateIds?.length) {
+      or.push(`state_id IN (${opts.stateIds.map(() => "?").join(",")})`);
+      params.push(...opts.stateIds);
+    }
+    if (opts.districtIds?.length) {
+      or.push(`district_id IN (${opts.districtIds.map(() => "?").join(",")})`);
+      params.push(...opts.districtIds);
+    }
+    conds.push(`(${or.join(" OR ")})`);
+  }
   const sql = `SELECT ${REPORT_COLS} FROM field_reports` +
-    (opts.submitterId ? ` WHERE submitter_id = ?` : "") + ` ORDER BY updated_at DESC, rowid DESC`;
-  return st(sql).all(...(opts.submitterId ? [opts.submitterId] : [])) as FieldReport[];
+    (conds.length ? ` WHERE ${conds.join(" AND ")}` : "") +
+    ` ORDER BY updated_at DESC, rowid DESC`;
+  return st(sql).all(...params) as FieldReport[];
+}
+
+/** Reports a user may see (R5): own submissions ∪ geography-scoped rows for
+ * approver-class; global approvers see everything. Shared by the report and
+ * evidence routes so visibility never diverges between them. */
+export function visibleFieldReports(user: AuthUser): FieldReport[] {
+  if (!canCapability(user, "field_report.approve")) return listFieldReports({ submitterId: user.id });
+  const g = geoScope(user);
+  if (g === "all") return listFieldReports({});
+  const scoped = listFieldReports({ stateIds: g.stateIds, districtIds: g.districtIds });
+  const own = listFieldReports({ submitterId: user.id });
+  const map = new Map(scoped.map((r) => [r.id, r]));
+  for (const r of own) map.set(r.id, r);
+  return [...map.values()];
 }
 
 /* ────────────────── impact module (docs/06 §8) ────────────────── */

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { attachEvidence, listEvidence, uploadValidation } from "@core/repos/evidence";
-import { listFieldReports, audit, actorLabel } from "@core/repos/platform";
+import { visibleFieldReports, audit, actorLabel } from "@core/repos/platform";
 import { scanForMalware } from "@core/media/scan";
 import { can } from "@core/auth/permissions";
 import { rateLimit, tooMany } from "@core/http/rate-limit";
@@ -26,9 +26,9 @@ export async function GET(req: Request) {
   const id = new URL(req.url).searchParams.get("id");
   if (!id) return badRequest("Report id is required.");
 
-  const reports = listFieldReports(
-    can(user, "field_report.approve") ? {} : { submitterId: user.id },
-  );
+  // R5: approver visibility is scope-aware (global sees all; coordinators see
+  // their geography ∪ own submissions) — evidence never leaks cross-scope.
+  const reports = visibleFieldReports(user);
   if (!reports.some((r) => r.id === id)) return notFound("Report not found or not visible to you.");
   return ok({ evidence: listEvidence(id) });
 }
@@ -52,9 +52,9 @@ export async function POST(req: Request) {
   const id = new URL(req.url).searchParams.get("id");
   if (!id) return badRequest("Report id is required.");
 
-  const reports = listFieldReports(
-    can(user, "field_report.approve") ? {} : { submitterId: user.id },
-  );
+  // R5: attach rights follow scope-aware visibility (own report or in-scope
+  // approver); a coordinator cannot attach evidence to another state's report.
+  const reports = visibleFieldReports(user);
   const report = reports.find((r) => r.id === id);
   if (!report) return notFound("Report not found or not yours to attach evidence to.");
   if (report.status === "approved") {

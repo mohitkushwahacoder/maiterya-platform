@@ -465,6 +465,57 @@ const MIGRATIONS = [
   `INSERT INTO users (id, email, name, roles, scopes, preferred_language, status, mfa, password_hash, totp_secret, created_at, last_seen_at)
    SELECT 'u-finance', 'finance@maiterya.example', 'finance', '["finance_manager"]', '[{"type":"global"}]', 'en', 'active', 1, NULL, NULL, '2026-10-01T09:00:00.000Z', NULL
    WHERE NOT EXISTS (SELECT 1 FROM users WHERE email = 'finance@maiterya.example')`,
+  // R5 coordinator demo logins with geographic scopes (state / district)
+  `INSERT INTO users (id, email, name, roles, scopes, preferred_language, status, mfa, password_hash, totp_secret, created_at, last_seen_at)
+   SELECT 'u-raj-coord', 'raj.coordinator@maiterya.example', 'raj.coordinator', '["state_coordinator"]', '[{"type":"state","ref":"raj"}]', 'en', 'active', 0, NULL, NULL, '2026-10-01T09:00:00.000Z', NULL
+   WHERE NOT EXISTS (SELECT 1 FROM users WHERE email = 'raj.coordinator@maiterya.example')`,
+  `INSERT INTO users (id, email, name, roles, scopes, preferred_language, status, mfa, password_hash, totp_secret, created_at, last_seen_at)
+   SELECT 'u-jaipur-coord', 'jaipur.coordinator@maiterya.example', 'jaipur.coordinator', '["district_coordinator"]', '[{"type":"district","ref":"raj-jaipur"}]', 'en', 'active', 0, NULL, NULL, '2026-10-01T09:00:00.000Z', NULL
+   WHERE NOT EXISTS (SELECT 1 FROM users WHERE email = 'jaipur.coordinator@maiterya.example')`,
+  // R5 demo queue rows across states so scope filtering is observable (sentinel-guarded)
+  `INSERT INTO field_reports (id, project_id, activity_type, state_id, district_id, activity_date,
+     attendance_adults, attendance_children, volunteer_hours, narrative, submitter_id, submitter_name, status, reviewer_note, created_at, updated_at)
+   SELECT 'fr-demo-1', 'p1', 'plantation', 'raj', 'raj-jaipur', '2026-12-18', 14, 8, 18,
+     'Plantation at Mansarovar Central Park with the resident welfare association; saplings adopted by households.',
+     'u-raj-coord', 'State Coordinator', 'submitted', NULL, '2026-12-20T09:00:00.000Z', '2026-12-20T09:00:00.000Z'
+   WHERE NOT EXISTS (SELECT 1 FROM field_reports WHERE id = 'fr-demo-1')`,
+  `INSERT INTO field_reports (id, project_id, activity_type, state_id, district_id, activity_date,
+     attendance_adults, attendance_children, volunteer_hours, narrative, submitter_id, submitter_name, status, reviewer_note, created_at, updated_at)
+   SELECT 'fr-demo-2', 'p2', 'cleanup', 'del', 'del-east', '2026-12-19', 22, 0, 26,
+     'Yamuna bank clean-up near ITO stretch; waste segregated and handed to authorised recyclers.',
+     'u-rev', 'Programme Manager', 'submitted', NULL, '2026-12-20T09:00:00.000Z', '2026-12-20T09:00:00.000Z'
+   WHERE NOT EXISTS (SELECT 1 FROM field_reports WHERE id = 'fr-demo-2')`,
+  `INSERT INTO field_reports (id, project_id, activity_type, state_id, district_id, activity_date,
+     attendance_adults, attendance_children, volunteer_hours, narrative, submitter_id, submitter_name, status, reviewer_note, created_at, updated_at)
+   SELECT 'fr-demo-3', 'p3', 'education_session', 'raj', 'raj-ajmer', '2026-12-21', 6, 31, 12,
+     'RTE awareness session for parents and teachers at the District Institute of Education, Ajmer.',
+     'u-raj-coord', 'State Coordinator', 'submitted', NULL, '2026-12-20T09:00:00.000Z', '2026-12-20T09:00:00.000Z'
+   WHERE NOT EXISTS (SELECT 1 FROM field_reports WHERE id = 'fr-demo-3')`,
+  `INSERT INTO volunteer_applications (id, name, email, phone, state_id, district_id, city, interests,
+     availability, preferred_mode, skills, source, consent_version, submitted_at, status, review_note, decided_at)
+   SELECT 'va-demo-1', 'Meera Sharma', 'meera.sharma@example.org', NULL, 'raj', 'raj-jaipur', 'Jaipur',
+     '["plantation","climate"]', 'weekends', 'field', NULL, NULL, 'v1', '2026-12-18T05:00:00.000Z', 'submitted', NULL, NULL
+   WHERE NOT EXISTS (SELECT 1 FROM volunteer_applications WHERE id = 'va-demo-1')`,
+  `INSERT INTO volunteer_applications (id, name, email, phone, state_id, district_id, city, interests,
+     availability, preferred_mode, skills, source, consent_version, submitted_at, status, review_note, decided_at)
+   SELECT 'va-demo-2', 'Arjun Verma', 'arjun.verma@example.org', NULL, 'del', 'del-new', 'New Delhi',
+     '["cleanup"]', 'weekends', 'both', NULL, NULL, 'v1', '2026-12-19T05:00:00.000Z', 'submitted', NULL, NULL
+   WHERE NOT EXISTS (SELECT 1 FROM volunteer_applications WHERE id = 'va-demo-2')`,
+  `INSERT INTO volunteer_applications (id, name, email, phone, state_id, district_id, city, interests,
+     availability, preferred_mode, skills, source, consent_version, submitted_at, status, review_note, decided_at)
+   SELECT 'va-demo-3', 'Sneha Rao', 'sneha.rao@example.org', NULL, 'kar', 'kar-bengaluru', 'Bengaluru',
+     '["education","child_rights"]', 'evenings', 'online', NULL, NULL, 'v1', '2026-12-20T05:00:00.000Z', 'submitted', NULL, NULL
+   WHERE NOT EXISTS (SELECT 1 FROM volunteer_applications WHERE id = 'va-demo-3')`,
+  `INSERT INTO environmental_concerns (id, ticket_no, category, description, state_id, district_id,
+     locality, observed_on, contact_email, status, submitted_at)
+   SELECT 'ec-demo-1', 'ECD-2026-100241', 'waste', 'Mixed waste dumping behind the weekly market, near the community hall — repeating every market day.',
+     'raj', 'raj-jaipur', 'Mansarovar', '2026-12-15', NULL, 'submitted', '2026-12-16T06:00:00.000Z'
+   WHERE NOT EXISTS (SELECT 1 FROM environmental_concerns WHERE id = 'ec-demo-1')`,
+  `INSERT INTO environmental_concerns (id, ticket_no, category, description, state_id, district_id,
+     locality, observed_on, contact_email, status, submitted_at)
+   SELECT 'ec-demo-2', 'ECD-2026-100387', 'plastic', 'Single-use plastic litter along the Yamuna jogging track; burnt patch near the steps.',
+     'del', 'del-east', 'ITO', '2026-12-17', NULL, 'submitted', '2026-12-18T06:00:00.000Z'
+   WHERE NOT EXISTS (SELECT 1 FROM environmental_concerns WHERE id = 'ec-demo-2')`,
 ];
 
 export function db(): Database.Database {

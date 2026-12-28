@@ -87,6 +87,11 @@ export function consoleRoles(user: AuthUser): boolean {
     [
       "admin", "super_admin", "programme_manager",
       "content_editor", "content_reviewer",
+      // R5: coordinators run the geography-scoped queues (volunteers/concerns/
+      // field reports) — every page still authorises itself by capability.
+      "district_coordinator", "state_coordinator",
+      // audit trail access (nav offers it to these classes)
+      "safeguarding_officer", "finance_manager",
     ].includes(r),
   );
 }

@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
-  can, canOnRecord, canGrantRole, canAssignChildFacing,
+  can, canOnRecord, canGrantRole, canAssignChildFacing, inScope, geoScope,
   type AuthUser,
 } from "./permissions";
 
@@ -43,6 +43,29 @@ describe("authorisation engine (docs/05 §4)", () => {
   it("global scope passes everything the role allows", () => {
     const pm = user(["programme_manager"], [{ type: "global" }]);
     expect(canOnRecord(pm, "field_report.approve", { scope: { districtId: "x" } })).toBe(true);
+  });
+
+  it("R5 scope checks: state scope covers its districts; multi-scope unions", () => {
+    const stateCoord = user(["state_coordinator"], [{ type: "state", ref: "raj" }]);
+    // a state scope covers every district row of that state (record carries stateId)
+    expect(inScope(stateCoord, { scope: { stateId: "raj", districtId: "raj-ajmer" } })).toBe(true);
+    expect(inScope(stateCoord, { scope: { stateId: "del", districtId: "del-new" } })).toBe(false);
+    // role ∧ scope still both required for record capabilities
+    expect(canOnRecord(stateCoord, "concern.review", { scope: { stateId: "raj" } })).toBe(true);
+    expect(canOnRecord(stateCoord, "users.manage", { scope: { stateId: "raj" } })).toBe(false);
+    // multiple district scopes union
+    const multi = user(["district_coordinator"], [{ type: "district", ref: "raj-jaipur" }, { type: "district", ref: "raj-kota" }]);
+    expect(inScope(multi, { scope: { districtId: "raj-kota" } })).toBe(true);
+    expect(inScope(multi, { scope: { districtId: "raj-ajmer" } })).toBe(false);
+    // anonymous never in scope
+    expect(inScope(null, { scope: { stateId: "raj" } })).toBe(false);
+  });
+
+  it("R5 geoScope summary for list filtering", () => {
+    expect(geoScope(user(["programme_manager"]))).toBe("all");
+    expect(geoScope(null)).toEqual({ stateIds: [], districtIds: [] });
+    const g = geoScope(user(["state_coordinator"], [{ type: "state", ref: "raj" }, { type: "district", ref: "del-east" }]));
+    expect(g).toEqual({ stateIds: ["raj"], districtIds: ["del-east"] });
   });
 
   it("volunteers cannot review applications; coordinators can", () => {

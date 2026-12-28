@@ -197,22 +197,24 @@ export interface IContentRepo {
 const nowIso = () => new Date().toISOString();
 
 interface ApplicationRow {
-  id: string; name: string; email: string; phone: string | null; state_id: string;
-  district_id: string | null; city: string | null; interests: string; availability: string;
-  preferred_mode: string; skills: string | null; source: string | null; consent_version: string;
-  submitted_at: string; status: string; review_note: string | null; decided_at: string | null;
+  id: string; name: string; email: string; phone: string | null; stateId: string;
+  districtId: string | null; city: string | null; interests: string; availability: string;
+  preferredMode: string; skills: string | null; source: string | null; consentVersion: string;
+  submittedAt: string; status: string; reviewNote: string | null; decidedAt: string | null;
 }
 
 const APP_COLS = `id, name, email, phone, state_id AS stateId, district_id AS districtId, city,
   interests, availability, preferred_mode AS preferredMode, skills, source, consent_version AS consentVersion,
   submitted_at AS submittedAt, status, review_note AS reviewNote, decided_at AS decidedAt`;
 
+// mappers read the SELECT aliases (camelCase) — the old snake_case reads
+// silently produced undefined fields (surfaced by R5 scope filtering)
 const rowToApplication = (r: ApplicationRow): VolunteerApplication => ({
-  id: r.id, name: r.name, email: r.email, phone: r.phone, stateId: r.state_id,
-  districtId: r.district_id, city: r.city, interests: JSON.parse(r.interests) as string[],
-  availability: r.availability, preferredMode: r.preferred_mode, skills: r.skills, source: r.source,
-  consentVersion: r.consent_version, submittedAt: r.submitted_at,
-  status: r.status as VolunteerApplication["status"], reviewNote: r.review_note, decidedAt: r.decided_at,
+  id: r.id, name: r.name, email: r.email, phone: r.phone, stateId: r.stateId,
+  districtId: r.districtId, city: r.city, interests: JSON.parse(r.interests) as string[],
+  availability: r.availability, preferredMode: r.preferredMode, skills: r.skills, source: r.source,
+  consentVersion: r.consentVersion, submittedAt: r.submittedAt,
+  status: r.status as VolunteerApplication["status"], reviewNote: r.reviewNote, decidedAt: r.decidedAt,
 });
 
 class VolunteerApplicationsSqlite implements IVolunteerApplicationsRepo {
@@ -250,9 +252,9 @@ class VolunteerApplicationsSqlite implements IVolunteerApplicationsRepo {
 }
 
 interface ConcernRow {
-  id: string; ticket_no: string; category: string; description: string; state_id: string;
-  district_id: string | null; locality: string | null; observed_on: string;
-  contact_email: string | null; status: string; submitted_at: string;
+  id: string; ticketNo: string; category: string; description: string; stateId: string;
+  districtId: string | null; locality: string | null; observedOn: string;
+  contactEmail: string | null; status: string; submittedAt: string;
 }
 
 const CONCERN_COLS = `id, ticket_no AS ticketNo, category, description, state_id AS stateId,
@@ -260,9 +262,9 @@ const CONCERN_COLS = `id, ticket_no AS ticketNo, category, description, state_id
   status, submitted_at AS submittedAt`;
 
 const rowToConcern = (r: ConcernRow): ConcernRecord => ({
-  id: r.id, ticketNo: r.ticket_no, category: r.category as ConcernRecord["category"],
-  description: r.description, stateId: r.state_id, districtId: r.district_id, locality: r.locality,
-  observedOn: r.observed_on, contactEmail: r.contact_email, status: r.status, submittedAt: r.submitted_at,
+  id: r.id, ticketNo: r.ticketNo, category: r.category as ConcernRecord["category"],
+  description: r.description, stateId: r.stateId, districtId: r.districtId, locality: r.locality,
+  observedOn: r.observedOn, contactEmail: r.contactEmail, status: r.status, submittedAt: r.submittedAt,
 });
 
 class ConcernsSqlite implements IConcernsRepo {
@@ -301,17 +303,17 @@ class ConcernsSqlite implements IConcernsRepo {
 }
 
 interface EnquiryRow {
-  id: string; enquiry_type: string; from_name: string; from_email: string; from_phone: string | null;
-  organisation: string | null; state_id: string | null; message: string; status: string; submitted_at: string;
+  id: string; enquiryType: string; fromName: string; fromEmail: string; fromPhone: string | null;
+  organisation: string | null; stateId: string | null; message: string; status: string; submittedAt: string;
 }
 
 const ENQ_COLS = `id, enquiry_type AS enquiryType, from_name AS fromName, from_email AS fromEmail,
   from_phone AS fromPhone, organisation, state_id AS stateId, message, status, submitted_at AS submittedAt`;
 
 const rowToEnquiry = (r: EnquiryRow): EnquiryRecord => ({
-  id: r.id, enquiryType: r.enquiry_type as EnquiryRecord["enquiryType"], fromName: r.from_name,
-  fromEmail: r.from_email, fromPhone: r.from_phone, organisation: r.organisation, stateId: r.state_id,
-  message: r.message, status: r.status as EnquiryRecord["status"], submittedAt: r.submitted_at,
+  id: r.id, enquiryType: r.enquiryType as EnquiryRecord["enquiryType"], fromName: r.fromName,
+  fromEmail: r.fromEmail, fromPhone: r.fromPhone, organisation: r.organisation, stateId: r.stateId,
+  message: r.message, status: r.status as EnquiryRecord["status"], submittedAt: r.submittedAt,
 });
 
 class EnquiriesSqlite implements IEnquiriesRepo {
@@ -339,13 +341,13 @@ class EnquiriesSqlite implements IEnquiriesRepo {
 }
 
 interface RegistrationRow {
-  id: string; event_id: string; event_slug: string; user_id: string; registered_at: string;
+  id: string; eventId: string; eventSlug: string; userId: string; registeredAt: string;
 }
 
 const REG_COLS = `id, event_id AS eventId, event_slug AS eventSlug, user_id AS userId, registered_at AS registeredAt`;
 
 const rowToRegistration = (r: RegistrationRow): EventRegistrationRecord => ({
-  id: r.id, eventId: r.event_id, eventSlug: r.event_slug, userId: r.user_id, registeredAt: r.registered_at,
+  id: r.id, eventId: r.eventId, eventSlug: r.eventSlug, userId: r.userId, registeredAt: r.registeredAt,
 });
 
 class EventRegistrationsSqlite implements IEventRegistrationsRepo {

@@ -102,23 +102,56 @@ export function canGrantRole(grantor: AuthUser, targetRoles: RoleKey[]): boolean
 export function canOnRecord(
   user: AuthUser | null,
   capability: Capability,
-  record: { scope?: { stateId?: string; districtId?: string; projectId?: string } },
+  record: { scope?: RecordScope },
 ): boolean {
   if (!user || !can(user, capability)) return false;
+  return inScope(user, record);
+}
+
+/** Geography of a record as the scope engine sees it (nullable at the data layer). */
+export interface RecordScope {
+  stateId?: string | null;
+  districtId?: string | null;
+  projectId?: string | null;
+}
+
+/**
+ * Scope check alone (R5: coordinator scope enforcement on list surfaces).
+ * A record is in scope when any user scope covers it: global passes,
+ * a state scope covers the whole state, a district/project scope covers
+ * only that unit. Districtless records pass a state scope of their state.
+ */
+export function inScope(
+  user: AuthUser | null,
+  record: { scope?: RecordScope },
+): boolean {
+  if (!user) return false;
   // global scope passes everything
   if (user.scopes.some((s) => s.type === "global")) return true;
   return user.scopes.some((scope) => {
     switch (scope.type) {
       case "state":
-        return record.scope?.stateId === scope.ref;
+        return (record.scope?.stateId ?? null) === scope.ref;
       case "district":
-        return record.scope?.districtId === scope.ref;
+        return (record.scope?.districtId ?? null) === scope.ref;
       case "project":
-        return record.scope?.projectId === scope.ref;
+        return (record.scope?.projectId ?? null) === scope.ref;
       default:
         return false;
     }
   });
+}
+
+/** Geographic scope summary for list filtering (R5): "all" or the explicit
+ * state/district refs a non-global user can see. */
+export function geoScope(
+  user: AuthUser | null,
+): "all" | { stateIds: string[]; districtIds: string[] } {
+  if (!user) return { stateIds: [], districtIds: [] };
+  if (user.scopes.some((s) => s.type === "global")) return "all";
+  const stateIds = user.scopes.filter((s) => s.type === "state").map((s) => s.ref!);
+  const districtIds = user.scopes.filter((s) => s.type === "district").map((s) => s.ref!);
+  return { stateIds, districtIds };
 }
 
 /** Child-facing assignment gate (FR-VOL-005): training record + authorisation flag required. */
