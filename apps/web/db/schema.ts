@@ -92,6 +92,8 @@ export const projects = pgTable("projects", {
   objectives: jsonb("objectives"),
   isChildFacing: boolean("is_child_facing").notNull().default(false),
   budgetVisibility: text("budget_visibility").notNull().default("internal"),
+  /** donation earmarking flag (docs/15 §1: only earmarked projects accept restricted giving) */
+  isEarmarkable: boolean("is_earmarkable").notNull().default(false),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
@@ -242,6 +244,102 @@ export const featureFlags = pgTable("feature_flags", {
   updatedBy: uuid("updated_by"),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/* ── Finance domain (docs/11 §finance, docs/15) — built dormant in R4 ── */
+
+export const paymentOrders = pgTable("payment_orders", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  idempotencyKey: text("idempotency_key").notNull().unique(),
+  userId: uuid("user_id").references(() => users.id),
+  purpose: text("purpose").notNull(), // 'general' | 'project'
+  projectId: uuid("project_id"),
+  amountPaise: integer("amount_paise").notNull(),
+  currency: text("currency").notNull(),
+  status: text("status").notNull().default("created"),
+  gateway: text("gateway").notNull(),
+  gatewayOrderRef: text("gateway_order_ref"),
+  donorName: text("donor_name").notNull(),
+  donorEmail: text("donor_email").notNull(),
+  donorPan: text("donor_pan"),
+  isForeignSource: boolean("is_foreign_source").notNull().default(false),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  paidAt: timestamp("paid_at", { withTimezone: true }),
+}, (t) => [index("payment_orders_status_idx").on(t.status)]);
+
+export const donations = pgTable("donations", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  paymentOrderId: uuid("payment_order_id").notNull().unique().references(() => paymentOrders.id),
+  receiptId: uuid("receipt_id").unique(),
+  donorUserId: uuid("donor_user_id").references(() => users.id),
+  donorName: text("donor_name").notNull(),
+  donorEmail: text("donor_email").notNull(),
+  donorPan: text("donor_pan"),
+  donorAddress: text("donor_address"),
+  amountPaise: integer("amount_paise").notNull(),
+  currency: text("currency").notNull(),
+  purpose: text("purpose").notNull(),
+  projectId: uuid("project_id"),
+  isForeignSource: boolean("is_foreign_source").notNull().default(false),
+  is80gEligible: boolean("is_80g_eligible").notNull().default(false),
+  receivedAt: timestamp("received_at", { withTimezone: true }).notNull().defaultNow(),
+  status: text("status").notNull().default("active"),
+}, (t) => [index("donations_status_idx").on(t.status)]);
+
+export const receipts = pgTable("receipts", {
+  id: text("id").primaryKey(), // MAI-RCPT-YYYY-NNNNNN
+  seq: integer("seq").notNull().unique(),
+  donationId: uuid("donation_id").notNull().references(() => donations.id),
+  amountPaise: integer("amount_paise").notNull(),
+  wording80g: text("wording_80g"),
+  issuedAt: timestamp("issued_at", { withTimezone: true }).notNull().defaultNow(),
+  issuedBy: uuid("issued_by").references(() => users.id),
+  issuedByName: text("issued_by_name").notNull(),
+  voidedAt: timestamp("voided_at", { withTimezone: true }),
+  voidReason: text("void_reason"),
+  supersededBy: text("superseded_by"),
+});
+
+export const refunds = pgTable("refunds", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  donationId: uuid("donation_id").notNull().references(() => donations.id),
+  amountPaise: integer("amount_paise").notNull(),
+  reason: text("reason").notNull(),
+  status: text("status").notNull().default("recorded"),
+  recordedBy: uuid("recorded_by").references(() => users.id),
+  recordedByName: text("recorded_by_name").notNull(),
+  recordedAt: timestamp("recorded_at", { withTimezone: true }).notNull().defaultNow(),
+  secondApproverId: uuid("second_approver_id").references(() => users.id),
+  secondApprovedAt: timestamp("second_approved_at", { withTimezone: true }),
+  executedAt: timestamp("executed_at", { withTimezone: true }),
+  gatewayRef: text("gateway_ref"),
+}, (t) => [index("refunds_status_idx").on(t.status)]);
+
+export const gatewayEvents = pgTable("gateway_events", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  eventId: text("event_id").notNull().unique(),
+  gatewayOrderRef: text("gateway_order_ref").notNull(),
+  eventType: text("event_type").notNull(),
+  amountPaise: integer("amount_paise"),
+  currency: text("currency"),
+  signatureValid: boolean("signature_valid").notNull(),
+  outcome: text("outcome").notNull(),
+  receivedAt: timestamp("received_at", { withTimezone: true }).notNull().defaultNow(),
+  processedAt: timestamp("processed_at", { withTimezone: true }),
+}, (t) => [index("gateway_events_ref_idx").on(t.gatewayOrderRef)]);
+
+export const expenses = pgTable("expenses", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  projectId: uuid("project_id").references(() => projects.id),
+  category: text("category").notNull(),
+  amountPaise: integer("amount_paise").notNull(),
+  voucherRef: text("voucher_ref").notNull(),
+  incurredOn: text("incurred_on").notNull(),
+  note: text("note"),
+  recordedBy: uuid("recorded_by").references(() => users.id),
+  recordedByName: text("recorded_by_name").notNull(),
+  recordedAt: timestamp("recorded_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index("expenses_project_idx").on(t.projectId)]);
 
 /** Simplified Zod export for the module boundary. */
 export const _schemaExport = z.object({});

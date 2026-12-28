@@ -1,13 +1,57 @@
 import Link from "next/link";
 import type { Metadata } from "next";
+import { DonateForm } from "@ui/donate-form";
+import { donationsGate, earmarkableProjects, MIN_AMOUNT_PAISE, MAX_AMOUNT_PAISE } from "@core/repos/finance";
+import { paymentGateway } from "@core/repos/gateway";
 
 export const metadata: Metadata = {
   title: "Donate",
   description: "How to support MAITERYA's climate action and child rights work in India.",
 };
 
-/** Pre-gate donation information page (docs/15 §1): honest status, no fake checkout, no deductibility claims. */
+export const dynamic = "force-dynamic";
+
+/**
+ * Donation surface (docs/15 §1): pre-gate this stays an honest information
+ * page (no fake checkout, no deductibility claims); post-gate the real
+ * donate form renders. The gate state is read server-side from stored
+ * metadata — never from anything the browser can influence.
+ */
 export default function DonatePage() {
+  const gate = donationsGate();
+
+  if (gate.enabled) {
+    const sandbox = (() => {
+      try { return paymentGateway().driver === "sandbox"; } catch { return false; }
+    })();
+    return (
+      <section className="section">
+        <div className="container narrow">
+          <h1>Support our work</h1>
+          <p>
+            Donations fund plantation with survival checks, clean-up drives, and child-rights
+            education. We publish verified impact and issue numbered, publicly auditable receipts.
+          </p>
+          <DonateForm
+            config={{
+              enabled: true,
+              minAmountPaise: MIN_AMOUNT_PAISE,
+              maxAmountPaise: MAX_AMOUNT_PAISE,
+              sandbox,
+              deduction80g: gate.metadata?.deduction80g
+                ? { number: gate.metadata.deduction80g.number, validTo: gate.metadata.deduction80g.validTo }
+                : null,
+              purposes: [
+                { type: "general", label: "General fund" },
+                ...earmarkableProjects().map((p) => ({ type: "project" as const, label: p.title, projectId: p.id })),
+              ],
+            }}
+          />
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section className="section">
       <div className="container narrow">

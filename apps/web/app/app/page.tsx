@@ -47,9 +47,11 @@ export default async function WorkspacePage() {
             <ul className="queue-list">
               <li><Link href="/app/my-registrations" className="text-link">My registrations</Link></li>
               <li><Link href="/app/my-certificates" className="text-link">My certificates</Link></li>
+              <li><Link href="/app/my-donations" className="text-link">My donations</Link></li>
             </ul>
             <p className="text-small">
               Certificates issue automatically when an approved field activity with your hours is approved.
+              Donations made while signed in appear with their numbered receipts.
             </p>
           </div>
           {reviewCapable ? (

@@ -41,6 +41,8 @@ export function AdminLayout({
     ...(canVolunteer ? [{ href: "/app/admin/impact", label: "Impact", key: "impact" }] : []),
     ...(user.roles.some((r) => ["admin", "super_admin", "partnership_manager"].includes(r))
       ? [{ href: "/app/admin/enquiries", label: "Enquiries", key: "enquiries" }] : []),
+    ...(can(user, "donations.manage") || user.roles.some((r) => ["admin", "super_admin"].includes(r))
+      ? [{ href: "/app/admin/finance", label: "Finance", key: "finance" }] : []),
     ...(user.roles.some((r) => ["admin", "super_admin"].includes(r))
       ? [{ href: "/app/admin/users", label: "Users", key: "users" }] : []),
     ...(user.roles.some((r) => ["admin", "super_admin", "safeguarding_officer", "finance_manager"].includes(r))

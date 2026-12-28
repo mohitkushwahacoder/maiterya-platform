@@ -74,6 +74,44 @@ const hasMarker = (buf: Buffer, m: number, n: number): boolean => {
   return false;
 };
 
+/* AVIF (ISO-BMFF): ftyp + meta(Exif, hdlr) + mdat — the Exif sub-box must go. */
+function avifWithMetadata(): Buffer {
+  const box = (type: string, payload: Buffer): Buffer => {
+    const head = Buffer.alloc(8);
+    head.writeUInt32BE(payload.length + 8, 0);
+    head.write(type, 4, "latin1");
+    return Buffer.concat([head, payload]);
+  };
+  const ftyp = box("ftyp", Buffer.concat([
+    Buffer.from("avif", "latin1"),            // major brand
+    Buffer.alloc(4),                            // minor version
+    Buffer.from("avif", "latin1"),            // compatible brand
+  ]));
+  const exifPayload = Buffer.from([0x4d, 0x4d, 0x00, 0x2a, 0x00, 0x00, 0x00, 0x08, 0x90, 0x01]);
+  const hdlr = box("hdlr", Buffer.concat([Buffer.alloc(4), Buffer.from("pict", "latin1"), Buffer.alloc(12), Buffer.from("maiterya", "latin1") ]));
+  // meta is a FullBox: 4 version/flag bytes before children
+  const metaBody = Buffer.concat([Buffer.alloc(4), box("Exif", exifPayload), hdlr]);
+  const meta = box("meta", metaBody);
+  const mdat = box("mdat", Buffer.from("0123456789abcdef", "latin1"));
+  return Buffer.concat([ftyp, meta, mdat]);
+}
+
+/* PDF with Info-dict identity strings + an XMP metadata stream. */
+function pdfWithMetadata(): Buffer {
+  return Buffer.from(
+    "%PDF-1.4\n" +
+    "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n" +
+    "2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n" +
+    "3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 841] >>\nendobj\n" +
+    "4 0 obj\n<< /Type /Metadata /Subtype /XML /Length 74 >>\nstream\n" +
+    "<?xpacket begin=\"\uFEFF\" id=\"W5M0MpCehiHzreSzNTczkc9d\"?><x:xmpmeta xmlns:x=\"adobe:ns:meta/\"/>" +
+    "\nendstream\nendobj\n" +
+    "5 0 obj\n<< /Title (Confidential Report) /Author (Arjun Kumar) /Producer (SomeTool 9.1) /Creator (Scanner with GPS) /Keywords (jaipur, secret) >>\nendobj\n" +
+    "trailer\n<< /Size 6 /Root 1 0 R >>\n%%EOF\n",
+    "latin1",
+  );
+}
+
 describe("metadata stripping at ingest (docs/06 §3.5)", () => {
   it("strips EXIF/COM from JPEG while keeping the coding pipeline", () => {
     const out = stripImageMetadata("image/jpeg", jpegWithMetadata());
@@ -134,14 +172,19 @@ describe("metadata stripping at ingest (docs/06 §3.5)", () => {
     expect(jpegJunk.stripped).toBe(false);
     expect(jpegJunk.bytes.equals(junk)).toBe(true);
 
+    // %PDF header but no metadata found → unchanged, format identified
     const pdf = Buffer.from("%PDF-1.7 rest of a document");
     const pdfOut = stripImageMetadata("application/pdf", pdf);
-    expect(pdfOut.format).toBe("passthrough");
-    expect(pdfOut.bytes).toBe(pdf);
+    expect(pdfOut.format).toBe("pdf");
+    expect(pdfOut.stripped).toBe(false);
+    expect(pdfOut.bytes.equals(pdf)).toBe(true);
 
+    // ftyp box with an impossible size → fail-safe passthrough
     const avif = Buffer.from([0x00, 0x00, 0x00, 0x20, 0x66, 0x74, 0x79, 0x70]);
     const avifOut = stripImageMetadata("image/avif", avif);
-    expect(avifOut.format).toBe("passthrough");
+    expect(avifOut.format).toBe("avif");
+    expect(avifOut.stripped).toBe(false);
+    expect(avifOut.bytes.equals(avif)).toBe(true);
 
     const empty = stripImageMetadata("image/png", Buffer.alloc(0));
     expect(empty.format).toBe("passthrough");
@@ -152,5 +195,146 @@ describe("metadata stripping at ingest (docs/06 §3.5)", () => {
     ]));
     expect(truncated.stripped).toBe(false);
     expect(truncated.bytes.subarray(0, 8).toString("latin1")).toContain("PNG");
+  });
+});
+
+describe("AVIF (ISO-BMFF) metadata stripping (R4 hardening)", () => {
+  it("drops the Exif sub-box inside meta, recomputes box sizes, keeps image data", () => {
+    const src = avifWithMetadata();
+    const out = stripImageMetadata("image/avif", src);
+    expect(out.format).toBe("avif");
+    expect(out.stripped).toBe(true);
+    expect(out.removed).toContain("Exif");
+    const latin = out.bytes.toString("latin1");
+    // ftyp + meta + mdat all survive
+    expect(latin.slice(4, 8)).toBe("ftyp");
+    expect(latin).toContain("meta");
+    expect(latin).toContain("mdat");
+    expect(latin).toContain("hdlr");
+    // the TIFF/Exif payload bytes are gone
+    expect(out.bytes.toString("latin1")).not.toContain("Exif");
+    expect(out.bytes.length).toBeLessThan(src.length);
+    // walk the rebuilt boxes: sizes must be consistent end-to-end
+    let pos = 0;
+    const types: string[] = [];
+    while (pos + 8 <= out.bytes.length) {
+      const size = out.bytes.readUInt32BE(pos);
+      types.push(out.bytes.toString("latin1", pos + 4, pos + 8));
+      pos += size;
+    }
+    expect(pos).toBe(out.bytes.length); // exact cover, no gaps
+    expect(types).toEqual(["ftyp", "meta", "mdat"]);
+  });
+
+  it("passes AVIF-like junk through untouched", () => {
+    const cases = [
+      Buffer.from([0x00, 0x00, 0x00, 0x01, 0x66, 0x74, 0x79, 0x70]),                 // size 1 (largesize convention) → give up
+      Buffer.concat([Buffer.from([0x00, 0x00, 0x00, 0x18, 0x66, 0x74, 0x79, 0x70]), Buffer.alloc(10)]), // truncated mid-box
+      Buffer.from([0x00, 0x00, 0x00, 0x00, 0x66, 0x74, 0x79, 0x70, 0x01, 0x02]),     // size 0 then trailing junk
+    ];
+    for (const junk of cases) {
+      const out = stripImageMetadata("image/avif", junk);
+      expect(out.stripped).toBe(false);
+      expect(out.bytes.equals(junk)).toBe(true);
+    }
+  });
+});
+
+describe("PDF metadata stripping (R4 hardening, byte-preserving)", () => {
+  it("blanks identity strings and the XMP stream without moving any byte", () => {
+    const src = pdfWithMetadata();
+    const out = stripImageMetadata("application/pdf", src);
+    expect(out.format).toBe("pdf");
+    expect(out.stripped).toBe(true);
+    expect(out.bytes.length).toBe(src.length); // byte-preserving: xref stays valid
+    const latin = out.bytes.toString("latin1");
+    expect(latin).not.toContain("Arjun Kumar");
+    expect(latin).not.toContain("Confidential Report");
+    expect(latin).not.toContain("jaipur, secret");
+    expect(latin).not.toContain("x:xmpmeta");
+    expect(latin).not.toContain("SomeTool 9.1");
+    // structure words survive
+    expect(latin).toContain("%PDF-1.4");
+    expect(latin).toContain("/Catalog");
+    expect(latin).toContain("endobj");
+    // the keys themselves survive (the dict stays parseable), values blanked to spaces
+    expect(latin).toContain("/Author");
+    expect(latin).toMatch(/\/Author \( *\)/); // blanked value, same byte width
+  });
+
+  it("preserves escaped parens inside literals while blanking (tokenisation stays intact)", () => {
+    const src = Buffer.from(
+      "%PDF-1.4\n1 0 obj\n<< /Title (Deep \\(parenthesised\\) title) /Author (X) >>\nendobj\ntrailer\n%%EOF\n",
+      "latin1",
+    );
+    const out = stripImageMetadata("application/pdf", src);
+    expect(out.bytes.length).toBe(src.length);
+    const latin = out.bytes.toString("latin1");
+    expect(latin).not.toContain("Deep");
+    expect(latin).toContain("\\("); // escape pair kept, so parens stay balanced
+    expect(latin).toContain("\\)");
+  });
+
+  it("is byte-stable on a second pass", () => {
+    const once = stripImageMetadata("application/pdf", pdfWithMetadata());
+    const twice = stripImageMetadata("application/pdf", once.bytes);
+    expect(twice.bytes.equals(once.bytes)).toBe(true);
+  });
+
+  it("leaves PDFs without metadata untouched", () => {
+    const src = Buffer.from("%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\ntrailer\n%%EOF\n", "latin1");
+    const out = stripImageMetadata("application/pdf", src);
+    expect(out.stripped).toBe(false);
+    expect(out.bytes.equals(src)).toBe(true);
+  });
+});
+
+describe("upload fuzzing (R4 hardening: adversarial buffers never crash or hang)", () => {
+  // deterministic PRNG so a failure is reproducible
+  const rng = (seed: number) => () => {
+    seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+    return seed / 0x7fffffff;
+  };
+
+  it("random buffers through every accepted mime never throw and never grow", () => {
+    const rand = rng(20261228);
+    const mimes = ["image/jpeg", "image/png", "image/webp", "image/avif", "application/pdf"];
+    for (let i = 0; i < 300; i++) {
+      const len = 1 + Math.floor(rand() * 512);
+      const bytes = Buffer.alloc(len);
+      for (let j = 0; j < len; j++) bytes[j] = Math.floor(rand() * 256);
+      // sprinkle recognisable magics so some inputs look structured
+      if (rand() < 0.3) bytes.write("\xff\xd8\xff", 0, "latin1");
+      if (rand() < 0.3) bytes.write("\x89PNG", 0, "latin1");
+      if (rand() < 0.3) bytes.write("RIFF", 0, "latin1");
+      if (rand() < 0.3) bytes.write("%PDF-", 0, "latin1");
+      if (rand() < 0.3) bytes.write("\x00\x00\x00\x18ftyp", 0, "latin1");
+      for (const mime of mimes) {
+        let out;
+        try {
+          out = stripImageMetadata(mime, bytes);
+        } catch (err) {
+          throw new Error(`threw on ${mime}: ${(err as Error).message}`);
+        }
+        if (out.bytes.length > bytes.length) throw new Error(`grew on ${mime}`);
+        expect(out.bytes.length).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it("pathological lengths and size fields fail safe", () => {
+    const huge = Buffer.alloc(8);
+    huge.writeUInt32BE(0xfffffff0, 0); // absurd box/segment size
+    huge.write("ftyp", 4, "latin1");
+    const avifOut = stripImageMetadata("image/avif", Buffer.concat([huge, Buffer.alloc(16)]));
+    expect(avifOut.stripped).toBe(false);
+    expect(avifOut.bytes.length).toBe(24);
+
+    const jpegBadLen = Buffer.from([0xff, 0xd8, 0xff, 0xe1, 0x00, 0x02]); // segLen 2 < 2
+    expect(stripImageMetadata("image/jpeg", jpegBadLen).stripped).toBe(false);
+
+    const pdfUnterminated = Buffer.from("%PDF-1.4 /Author (unterminated…", "latin1");
+    const out = stripImageMetadata("application/pdf", pdfUnterminated);
+    expect(out.bytes.equals(pdfUnterminated)).toBe(true); // literal never closed → untouched
   });
 });

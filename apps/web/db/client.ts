@@ -190,7 +190,8 @@ CREATE TABLE IF NOT EXISTS public_projects (
   status TEXT NOT NULL,
   summary TEXT NOT NULL,
   summary_hi TEXT NOT NULL,
-  started_on TEXT NOT NULL
+  started_on TEXT NOT NULL,
+  earmarkable INTEGER NOT NULL DEFAULT 0  -- donation earmarking (docs/15 §1)
 );
 
 CREATE TABLE IF NOT EXISTS public_events (
@@ -329,7 +330,142 @@ CREATE INDEX IF NOT EXISTS idx_observations_status ON observations (status);
 CREATE INDEX IF NOT EXISTS idx_articles_status ON articles (status);
 CREATE INDEX IF NOT EXISTS idx_applications_status ON volunteer_applications (status);
 CREATE INDEX IF NOT EXISTS idx_public_events_starts ON public_events (starts_at);
+
+-- finance module (docs/15): built dormant in R4 behind donations_enabled;
+-- the gate holds stored L-1 metadata (ADR-005). Money is integer paise, INR
+-- only — foreign contributions are rejected until L-4/FCRA clears.
+CREATE TABLE IF NOT EXISTS feature_flags (
+  key TEXT PRIMARY KEY,
+  enabled INTEGER NOT NULL DEFAULT 0,
+  gate_metadata TEXT,
+  updated_by TEXT,
+  updated_by_name TEXT,
+  updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS payment_orders (
+  id TEXT PRIMARY KEY,
+  idempotency_key TEXT NOT NULL UNIQUE,
+  user_id TEXT,                      -- donor account when logged in; NULL for guest
+  purpose TEXT NOT NULL,             -- 'general' | 'project'
+  project_id TEXT,
+  amount_paise INTEGER NOT NULL,
+  currency TEXT NOT NULL,             -- 'INR' only at creation
+  status TEXT NOT NULL,              -- created | awaiting_payment | paid | failed | cancelled
+  gateway TEXT NOT NULL,             -- 'sandbox' (driver name in production)
+  gateway_order_ref TEXT,
+  donor_name TEXT NOT NULL,
+  donor_email TEXT NOT NULL,
+  donor_pan TEXT,
+  is_foreign_source INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  paid_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_payment_orders_status ON payment_orders (status);
+CREATE INDEX IF NOT EXISTS idx_payment_orders_ref ON payment_orders (gateway_order_ref);
+
+CREATE TABLE IF NOT EXISTS donations (
+  id TEXT PRIMARY KEY,
+  payment_order_id TEXT NOT NULL UNIQUE,  -- 1:1 with a verified paid order (docs/15 §3)
+  receipt_id TEXT UNIQUE,
+  donor_user_id TEXT,
+  donor_name TEXT NOT NULL,          -- PII: finance class only (docs/15 §9)
+  donor_email TEXT NOT NULL,
+  donor_pan TEXT,
+  donor_address TEXT,
+  amount_paise INTEGER NOT NULL,
+  currency TEXT NOT NULL,
+  purpose TEXT NOT NULL,
+  project_id TEXT,
+  is_foreign_source INTEGER NOT NULL DEFAULT 0,
+  is_80g_eligible INTEGER NOT NULL DEFAULT 0,
+  received_at TEXT NOT NULL,
+  status TEXT NOT NULL               -- active | refunded
+);
+CREATE INDEX IF NOT EXISTS idx_donations_status ON donations (status);
+
+CREATE TABLE IF NOT EXISTS receipts (
+  id TEXT PRIMARY KEY,               -- MAI-RCPT-YYYY-NNNNNN, gap-free (docs/15 §9)
+  seq INTEGER NOT NULL UNIQUE,
+  donation_id TEXT NOT NULL,
+  amount_paise INTEGER NOT NULL,
+  wording_80g TEXT,                  -- 80G sentence from gate metadata; NULL while L-3 unverified
+  issued_at TEXT NOT NULL,
+  issued_by TEXT NOT NULL,
+  issued_by_name TEXT NOT NULL,
+  voided_at TEXT,
+  void_reason TEXT,
+  superseded_by TEXT
+);
+
+CREATE TABLE IF NOT EXISTS refunds (
+  id TEXT PRIMARY KEY,
+  donation_id TEXT NOT NULL,
+  amount_paise INTEGER NOT NULL,
+  reason TEXT NOT NULL,
+  status TEXT NOT NULL,              -- recorded | executed | dead_letter
+  recorded_by TEXT NOT NULL,
+  recorded_by_name TEXT NOT NULL,
+  recorded_at TEXT NOT NULL,
+  second_approver_id TEXT,           -- dual control above threshold (docs/15 §5)
+  second_approved_at TEXT,
+  executed_at TEXT,
+  gateway_ref TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_refunds_status ON refunds (status);
+
+CREATE TABLE IF NOT EXISTS gateway_events (
+  id TEXT PRIMARY KEY,
+  event_id TEXT NOT NULL UNIQUE,     -- gateway's own id: the dedupe key (docs/15 §3)
+  gateway_order_ref TEXT NOT NULL,
+  event_type TEXT NOT NULL,
+  amount_paise INTEGER,
+  currency TEXT,
+  signature_valid INTEGER NOT NULL,
+  outcome TEXT NOT NULL,             -- applied | duplicate | amount_mismatch | unknown_order | bad_signature | dead_letter
+  received_at TEXT NOT NULL,
+  processed_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_gateway_events_ref ON gateway_events (gateway_order_ref);
+
+CREATE TABLE IF NOT EXISTS expenses (
+  id TEXT PRIMARY KEY,
+  project_id TEXT,
+  category TEXT NOT NULL,            -- programme | fees | other
+  amount_paise INTEGER NOT NULL,
+  voucher_ref TEXT NOT NULL,
+  incurred_on TEXT NOT NULL,
+  note TEXT,
+  recorded_by TEXT NOT NULL,
+  recorded_by_name TEXT NOT NULL,
+  recorded_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_expenses_project ON expenses (project_id);
+
+-- media object index (R4): storage driver seam. Driver 'sqlite' keeps BLOBs
+-- in evidence_files (ADR-003 interim); driver 'fs' stores content-addressed
+-- files under MAITERYA_MEDIA_DIR and records the reference here — the seam
+-- production S3-compatible object storage attaches at.
+CREATE TABLE IF NOT EXISTS media_objects (
+  id TEXT PRIMARY KEY,               -- evidence file id
+  driver TEXT NOT NULL,              -- sqlite | fs
+  key TEXT NOT NULL,                 -- sha256 content address (fs driver)
+  size INTEGER NOT NULL,
+  created_at TEXT NOT NULL
+);
 `;
+
+/* Idempotent column/data migrations for pre-existing database files:
+   run after DDL, ignore "duplicate column" errors. */
+const MIGRATIONS = [
+  "ALTER TABLE public_projects ADD COLUMN earmarkable INTEGER NOT NULL DEFAULT 0",
+  "UPDATE public_projects SET earmarkable = 1 WHERE id = 'p1'", // Green Schools earmarkable (finance setup)
+  // finance_manager demo login (docs/15 §10: finance class + MFA) for pre-existing DBs
+  `INSERT INTO users (id, email, name, roles, scopes, preferred_language, status, mfa, password_hash, totp_secret, created_at, last_seen_at)
+   SELECT 'u-finance', 'finance@maiterya.example', 'finance', '["finance_manager"]', '[{"type":"global"}]', 'en', 'active', 1, NULL, NULL, '2026-10-01T09:00:00.000Z', NULL
+   WHERE NOT EXISTS (SELECT 1 FROM users WHERE email = 'finance@maiterya.example')`,
+];
 
 export function db(): Database.Database {
   if (globalForDb.__maiteryaSqlite) return globalForDb.__maiteryaSqlite;
@@ -341,6 +477,14 @@ export function db(): Database.Database {
   conn.pragma("foreign_keys = ON");
   conn.exec(DDL);
   seedIfEmpty(conn);
+  // column/data migrations run AFTER seed so seeded rows are covered too
+  for (const sql of MIGRATIONS) {
+    try {
+      conn.exec(sql);
+    } catch {
+      /* already applied */
+    }
+  }
   globalForDb.__maiteryaSqlite = conn;
   return conn;
 }

@@ -15,6 +15,7 @@ const DEMO_USERS = new Map<string, { password: string }>([
   ["reviewer@maiterya.example", { password: "ChangeMe!Review123" }],
   ["writer@maiterya.example", { password: "ChangeMe!Writer123" }],
   ["contentreview@maiterya.example", { password: "ChangeMe!CReview123" }],
+  ["finance@maiterya.example", { password: "ChangeMe!Finance123" }],
 ]);
 
 interface LoginRecord {
@@ -38,7 +39,7 @@ function findLogin(email: string): LoginRecord | null {
     roles: (roles.length > 0 ? roles : ["volunteer"]) as RoleKey[],
     scopes: row ? (JSON.parse(row.scopes) as { type: string }[]) : [{ type: "global" }],
     passwordHash,
-    mfa: roles.includes("admin") || roles.includes("super_admin"),
+    mfa: roles.includes("admin") || roles.includes("super_admin") || roles.includes("finance_manager"),
   };
   // persist the lazily-hashed demo password so future logins re-use the hash
   if (row && !row.password_hash) {
@@ -59,7 +60,8 @@ export async function login(email: string, password: string, totpCode?: string) 
   if (!verifyPassword(password, found.passwordHash)) {
     return { error: "invalid" as const };
   }
-  // MFA for admin-class (FR-AUTH-006): production enrolls TOTP; demo admin has a fixed secret
+  // MFA for admin- and finance-class (FR-AUTH-006 + docs/15 §10 "finance roles +
+  // MFA enforced"): production enrolls TOTP; demo accounts share a fixed secret
   if (found.mfa) {
     if (!totpCode) return { error: "mfa_required" as const };
     if (!verifyTotp("JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP", totpCode)) {

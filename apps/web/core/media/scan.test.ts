@@ -54,4 +54,23 @@ describe("malware-scan hook (docs/06 §3.5)", () => {
     const dirty = clamavScanner.scan(Buffer.from(EICAR_SIGNATURE, "latin1"), "a.jpg");
     expect(dirty.clean).toBe(false); // EICAR is caught by a real engine AND by the fallback stub
   });
+
+  it("rejects PDF active content (JavaScript, OpenAction, Launch) as unclean", () => {
+    const jsPdf = Buffer.from(
+      "%PDF-1.4\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R /OpenAction 4 0 R /JavaScript << /S /JavaScript /JS (app.alert(1)) >> >>\nendobj\ntrailer\n%%EOF\n",
+      "latin1",
+    );
+    const verdict = scanForMalware(jsPdf, "evil.pdf");
+    expect(verdict.clean).toBe(false);
+    expect(verdict.signature).toMatch(/^PDF-Active-Content\(\/(JavaScript|OpenAction|Launch|RichMedia)\)$/);
+
+    const launchPdf = Buffer.from("%PDF-1.4\n<< /Type /Catalog /Launch << /F (cmd.exe) >> >>\ntrailer\n%%EOF", "latin1");
+    expect(scanForMalware(launchPdf, "launch.pdf").clean).toBe(false);
+
+    // a plain inert PDF stays clean
+    expect(scanForMalware(Buffer.from("%PDF-1.7 plain inert bytes", "latin1"), "ok.pdf").clean).toBe(true);
+
+    // non-PDF bytes containing those words are not PDFs — not flagged by this rule
+    expect(scanForMalware(Buffer.from("a /JavaScript b", "latin1"), "note.txt").clean).toBe(true);
+  });
 });

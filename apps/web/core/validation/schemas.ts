@@ -147,6 +147,61 @@ export const articleTransitionSchema = z.object({
   note: trimmed(0, 2000).optional().or(z.literal("")),
 });
 
+/* ── Donation schemas (docs/15 §1–§3; FR-FIN-001) ── */
+
+export const donationOrderSchema = z.object({
+  idempotencyKey: z.string().trim().min(8).max(64),
+  purpose: z.enum(["general", "project"]),
+  projectId: z.string().trim().min(1).max(64).optional(),
+  amountInRupees: z
+    .number()
+    .refine((v) => Number.isInteger(Math.round(v * 100)) && Math.abs(v * 100 - Math.round(v * 100)) < 1e-6, "amounts must be in whole paise (max 2 decimals)")
+    .refine((v) => v * 100 >= 10000, "minimum ₹100")
+    .refine((v) => v * 100 <= 100000000, "maximum ₹10,00,000 per online order"),
+  currency: z.literal("INR"),
+  donor: z.object({
+    name: trimmed(2, 120),
+    email: emailSchema,
+    pan: z.string().trim().regex(/^[A-Z]{5}[0-9]{4}[A-Z]$/, "invalid PAN format").optional().or(z.literal("")),
+  }),
+  consent: z.literal(true, { message: "consent to the donation data policy is required" }),
+  marketingOptIn: z.boolean().default(false),
+  honeypot: z.string().max(0).optional().or(z.literal("")),
+});
+export type DonationOrderInput = z.infer<typeof donationOrderSchema>;
+
+export const donationGateSchema = z.object({
+  enabled: z.boolean(),
+  metadata: z.object({
+    registration12ab: z.object({ number: trimmed(4, 40), validTo: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) }),
+    deduction80g: z.object({
+      number: trimmed(4, 40),
+      validTo: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    }).nullable(),
+    gatewayKycCompleted: z.boolean(),
+    bankVerified: z.boolean(),
+    receiptWordingApproved: trimmed(4, 2000),
+    approverName: trimmed(2, 120),
+    bankTransferDetails: trimmed(0, 2000).nullable().optional(),
+  }).optional(),
+});
+export type DonationGateInput = z.infer<typeof donationGateSchema>;
+
+export const refundRecordSchema = z.object({
+  donationId: z.string().trim().min(8).max(64),
+  amountInRupees: z.number().refine((v) => v * 100 > 0, "positive amount"),
+  reason: trimmed(4, 2000),
+});
+
+export const expenseRecordSchema = z.object({
+  projectId: z.string().trim().min(1).max(64).nullable().optional(),
+  category: z.enum(["programme", "fees", "other"]),
+  amountInRupees: z.number().refine((v) => v * 100 > 0, "positive amount"),
+  voucherRef: trimmed(2, 64),
+  incurredOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  note: trimmed(0, 500).optional().or(z.literal("")),
+});
+
 /* ── API error envelope (docs/12 §3) ── */
 
 export function apiError(code: string, message: string, requestId?: string) {

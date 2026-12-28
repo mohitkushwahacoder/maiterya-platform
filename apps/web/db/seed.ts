@@ -10,6 +10,7 @@ const DEMO_USERS: [string, string, string[], "en" | "hi", string][] = [
   ["u-rev", "reviewer@maiterya.example", ["programme_manager"], "en", "ChangeMe!Review123"],
   ["u-writer", "writer@maiterya.example", ["content_editor"], "en", "ChangeMe!Writer123"],
   ["u-crev", "contentreview@maiterya.example", ["content_reviewer"], "en", "ChangeMe!CReview123"],
+  ["u-finance", "finance@maiterya.example", ["finance_manager"], "en", "ChangeMe!Finance123"],
 ];
 
 export const DEMO_TOTP_SECRET = "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP"; // demo admin fixed secret (session.ts parity)

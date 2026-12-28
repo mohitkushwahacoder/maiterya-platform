@@ -37,9 +37,20 @@ export const EICAR_SIGNATURE =
 
 export const eicarStubScanner: MalwareScanner = {
   engine: "eicar-stub",
-  scan(bytes: Buffer): ScanVerdict {
+  scan(bytes: Buffer, filename: string): ScanVerdict {
     if (bytes.includes(Buffer.from(EICAR_SIGNATURE, "latin1"))) {
       return { clean: false, engine: "eicar-stub", signature: "EICAR-Test-File" };
+    }
+    // PDF active content (R4 hardening): embedded JavaScript, automatic
+    // actions and launch targets are executable content, not evidence —
+    // reject rather than store, the same policy as unscanned executables.
+    if (bytes.length > 4 && bytes.subarray(0, 5).toString("latin1") === "%PDF-") {
+      const latin = bytes.toString("latin1");
+      for (const danger of ["/JavaScript", "/OpenAction", "/Launch", "/RichMedia"]) {
+        if (latin.includes(danger)) {
+          return { clean: false, engine: "eicar-stub", signature: `PDF-Active-Content(${danger})` };
+        }
+      }
     }
     return { clean: true, engine: "eicar-stub" };
   },

@@ -3,6 +3,7 @@ import { st } from "@db/client";
 import type { AuthUser } from "../auth/permissions";
 import { actorLabel, audit } from "./platform";
 import { stripImageMetadata } from "../media/sanitize";
+import { saveMedia, readMediaBytes } from "../media/storage";
 
 /* ── Evidence uploads (docs/06 §6.2) ──
    Private storage, reviewers only: files are attached to field reports and
@@ -68,6 +69,9 @@ export function attachEvidence(
   const sanitized = stripImageMetadata(file.mime, file.bytes);
   const bytes = sanitized.bytes;
   const size = bytes.length;
+  // storage driver seam (R4): fs driver keeps bytes out of SQLite entirely;
+  // sqlite driver writes them to the evidence_files.data column as before.
+  const stored = saveMedia(id, bytes);
   st(
     `INSERT INTO evidence_files (id, field_report_id, filename, mime, size, depicts_children,
        consent_recorded, uploaded_by, uploaded_by_name, uploaded_at, data)
@@ -75,7 +79,7 @@ export function attachEvidence(
   ).run(
     id, fieldReportId, file.filename.slice(0, 200), file.mime, size,
     flags.depictsChildren ? 1 : 0, flags.consentRecorded ? 1 : 0,
-    actor.id, actorLabel(actor), nowIso(), bytes,
+    actor.id, actorLabel(actor), nowIso(), stored.driver === "sqlite" ? bytes : null,
   );
   const row = st(`SELECT ${META_COLS} FROM evidence_files WHERE id = ?`).get(id) as EvidenceRow;
   audit(actor, "evidence.upload", "field_report", fieldReportId,
@@ -83,6 +87,7 @@ export function attachEvidence(
     { after: {
       evidenceId: id, mime: file.mime, depictsChildren: flags.depictsChildren,
       sanitized: { format: sanitized.format, stripped: sanitized.stripped, removed: sanitized.removed },
+      storage: { driver: stored.driver, key: stored.key },
     } });
   return rowToMeta(row);
 }
@@ -92,11 +97,15 @@ export function listEvidence(fieldReportId: string): EvidenceMeta[] {
     .all(fieldReportId) as EvidenceMeta[];
 }
 
-/** Reviewer-only fetch of private bytes; never exposed through public routes. */
+/** Reviewer-only fetch of private bytes; never exposed through public routes.
+ *  Reads through the storage seam first (fs driver), falling back to the
+ *  DB BLOB for sqlite-resident and legacy rows. */
 export function readEvidence(id: string): { meta: EvidenceMeta; bytes: Buffer } | null {
   const row = st(
     `SELECT ${META_COLS}, data FROM evidence_files WHERE id = ?`,
-  ).get(id) as (EvidenceRow & { data: Buffer }) | undefined;
+  ).get(id) as (EvidenceRow & { data: Buffer | null }) | undefined;
   if (!row) return null;
-  return { meta: rowToMeta(row), bytes: row.data };
+  const bytes = readMediaBytes(id) ?? row.data ?? null;
+  if (!bytes) return null;
+  return { meta: rowToMeta(row), bytes };
 }
