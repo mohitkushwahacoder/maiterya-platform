@@ -287,6 +287,41 @@ CREATE TABLE IF NOT EXISTS certificates (
 
 CREATE INDEX IF NOT EXISTS idx_certificates_user ON certificates (user_id);
 
+-- evidence uploads (docs/06 §6.2): private storage, reviewers only, never
+-- public; child-faces consent flag blocks reuse. BLOBs live in SQLite for the
+-- interim store (ADR-003); production moves them to object storage.
+CREATE TABLE IF NOT EXISTS evidence_files (
+  id TEXT PRIMARY KEY,
+  field_report_id TEXT NOT NULL,
+  filename TEXT NOT NULL,          -- original name, display only
+  mime TEXT NOT NULL,
+  size INTEGER NOT NULL,           -- bytes, capped at upload time
+  depicts_children INTEGER NOT NULL DEFAULT 0, -- consent-tag rule (§3.5/§6.2)
+  consent_recorded INTEGER NOT NULL DEFAULT 0,
+  uploaded_by TEXT NOT NULL,
+  uploaded_by_name TEXT NOT NULL,
+  uploaded_at TEXT NOT NULL,
+  data BLOB NOT NULL               -- private; served only to reviewers
+);
+CREATE INDEX IF NOT EXISTS idx_evidence_report ON evidence_files (field_report_id);
+
+-- translation workflow (docs/06 §3.4): request -> translate -> review for
+-- article HI counterparts. Machine-assisted drafts are flagged and never
+-- publish safety-critical content without human review.
+CREATE TABLE IF NOT EXISTS translation_requests (
+  id TEXT PRIMARY KEY,
+  article_id TEXT NOT NULL,
+  requested_by TEXT NOT NULL,
+  requested_by_name TEXT NOT NULL,
+  requested_at TEXT NOT NULL,
+  status TEXT NOT NULL,            -- requested | in_progress | reviewed | published
+  machine_assisted INTEGER NOT NULL DEFAULT 0,
+  completed_at TEXT,
+  reviewer_id TEXT,
+  reviewer_name TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_translation_article ON translation_requests (article_id);
+
 CREATE INDEX IF NOT EXISTS idx_audit_at ON audit_log (at DESC);
 CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications (user_id);
 CREATE INDEX IF NOT EXISTS idx_field_reports_updated ON field_reports (updated_at DESC);

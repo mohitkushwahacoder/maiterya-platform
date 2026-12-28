@@ -58,6 +58,16 @@ export default async function MyCertificatesPage() {
                   <p className="text-small">
                     Issued {new Date(c.issuedAt).toLocaleDateString("en-IN")} by {c.issuedByName}
                   </p>
+                  <p className="text-small">
+                    <a
+                      href={`/api/v1/users/me/certificates/${c.id}/pdf`}
+                      className="text-link"
+                      target="_blank"
+                      rel="noopener"
+                    >
+                      Download PDF →
+                    </a>
+                  </p>
                   {c.revokedAt ? (
                     <span className="status-chip status-alert">
                       revoked {new Date(c.revokedAt).toLocaleDateString("en-IN")}

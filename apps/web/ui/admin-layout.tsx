@@ -26,9 +26,13 @@ export function AdminLayout({
   const canConcern = user.roles.some((r) =>
     ["district_coordinator", "state_coordinator", "programme_manager", "admin", "super_admin"].includes(r),
   );
+  const canContent = user.roles.some((r) =>
+    ["content_editor", "content_reviewer", "programme_manager", "admin", "super_admin"].includes(r),
+  );
   const nav = [
     { href: "/app/admin", label: "Dashboard", key: "dashboard" },
     { href: "/app/admin/articles", label: "Articles", key: "articles" },
+    ...(canContent ? [{ href: "/app/admin/translations", label: "Translations", key: "translations" }] : []),
     ...(canVolunteer ? [{ href: "/app/admin/volunteers", label: "Volunteers", key: "volunteers" }] : []),
     ...(canConcern ? [{ href: "/app/admin/concerns", label: "Concerns", key: "concerns" }] : []),
     ...(canVolunteer ? [{ href: "/app/admin/impact", label: "Impact", key: "impact" }] : []),

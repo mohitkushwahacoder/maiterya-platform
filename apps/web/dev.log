@@ -4,29 +4,14 @@
 
 ▲ Next.js 16.5.3 (Turbopack)
 - Local:         http://localhost:3000
-- Network:       http://21.0.4.35:3000
-✓ Ready in 237ms
-✓ Running next.config.ts took 36ms
+- Network:       http://21.0.6.179:3000
+✓ Ready in 220ms
+✓ Running next.config.ts took 35ms
 Attention: Next.js now collects completely anonymous telemetry regarding usage.
 This information is used to shape Next.js' roadmap and prioritize features.
 You can learn more, including how to opt-out if you'd not like to participate in this anonymous program, by visiting the following URL:
 https://nextjs.org/telemetry
 
 
- GET / 200 in 330ms (next.js: 138ms, application-code: 193ms)
- GET / 200 in 51ms (next.js: 1.1ms, application-code: 50ms)
- GET /verify/MAI-2026-000001 200 in 345ms (next.js: 304ms, application-code: 41ms)
- GET /verify/MAI-1900-000001 200 in 120ms (next.js: 6ms, application-code: 114ms)
- GET /verify/MAI-2026-000001 200 in 38ms (next.js: 1.1ms, application-code: 36ms)
- GET / 200 in 52ms (next.js: 1.3ms, application-code: 51ms)
-⚠ Blocked cross-origin request to Next.js dev resource /__nextjs_font/geist-latin.woff2 from "preview-chat-3e295999-2cf1-4bb7-8947-e63d59c7a418.space-z.ai".
-Cross-origin access to Next.js dev resources is blocked by default for safety.
-
-To allow this host in development, add it to "allowedDevOrigins" in next.config.js and restart the dev server:
-
-// next.config.js
-module.exports = {
-  allowedDevOrigins: ['preview-chat-3e295999-2cf1-4bb7-8947-e63d59c7a418.space-z.ai'],
-}
-
-Read more: https://nextjs.org/docs/app/api-reference/config/next-config-js/allowedDevOrigins
+ GET / 200 in 301ms (next.js: 113ms, application-code: 188ms)
+ GET / 200 in 42ms (next.js: 1.2ms, application-code: 41ms)

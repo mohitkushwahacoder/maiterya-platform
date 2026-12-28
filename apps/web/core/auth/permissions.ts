@@ -14,6 +14,8 @@ export type Capability =
   | "safety_content.publish"
   | "field_report.submit"
   | "field_report.approve"
+  | "evidence.upload"
+  | "evidence.view"
   | "impact.observation.submit"
   | "impact.verify"
   | "enquiry.manage"
@@ -43,6 +45,8 @@ export const ROLE_CAPABILITIES: Record<Capability, RoleKey[]> = {
   "safety_content.publish": ["content_reviewer", "super_admin"],
   "field_report.submit": ["field_worker", "district_coordinator", "state_coordinator", "programme_manager"],
   "field_report.approve": ["district_coordinator", "state_coordinator", "programme_manager", "super_admin"],
+  "evidence.upload": ["field_worker", "district_coordinator", "state_coordinator", "programme_manager"],
+  "evidence.view": ["district_coordinator", "state_coordinator", "programme_manager", "safeguarding_officer", "super_admin"],
   "impact.observation.submit": ["field_worker", "district_coordinator", "state_coordinator", "programme_manager"],
   "impact.verify": ["district_coordinator", "state_coordinator", "programme_manager", "super_admin"],
   "enquiry.manage": ["partnership_manager", "admin", "super_admin"],
