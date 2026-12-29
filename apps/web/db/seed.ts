@@ -16,6 +16,9 @@ const DEMO_USERS: [string, string, string[], string, string, string][] = [
   // R5 coordinator demo accounts: state + district scope (docs/05 §4 rule 2)
   ["u-raj-coord", "raj.coordinator@maiterya.example", ["state_coordinator"], "state:raj", "en", "ChangeMe!Coord123"],
   ["u-jaipur-coord", "jaipur.coordinator@maiterya.example", ["district_coordinator"], "district:raj-jaipur", "en", "ChangeMe!Dist123"],
+  // R5 field-capture demo account (PWA offline evaluation): a district-scoped
+  // field worker — files reports offline, submits them on reconnect.
+  ["u-meena-fw", "meena.field@maiterya.example", ["field_worker"], "district:raj-jaipur", "en", "ChangeMe!Field123"],
 ];
 
 /** scope shorthand → the scopes JSON persisted on the users row */
@@ -28,26 +31,31 @@ const scopeJson = (s: string): string => {
 export const DEMO_TOTP_SECRET = "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP"; // demo admin fixed secret (session.ts parity)
 
 export function seedIfEmpty(conn: Database.Database): void {
-  const usersCount = conn.prepare("SELECT COUNT(*) AS n FROM users").get() as { n: number };
-  if (usersCount.n === 0) {
+  // users seed is per-email idempotent (not just per-table): an already-seeded
+  // database still picks up newly added demo accounts (e.g. the R5 field
+  // worker) without a wipe, and a fresh one seeds everything.
+  {
+    const exists = conn.prepare("SELECT 1 AS one FROM users WHERE email = ?");
     const ins = conn.prepare(
       `INSERT INTO users (id, email, name, roles, scopes, preferred_language, status, mfa, password_hash, totp_secret, created_at, last_seen_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL)`,
     );
-    for (const [id, email, roles, scopes, lang, password] of DEMO_USERS) {
-      ins.run(
-        id,
-        email,
-        email.split("@")[0]!,
-        JSON.stringify(roles),
-        scopeJson(scopes),
-        lang,
-        "active",
-        roles.includes("admin") ? 1 : 0,
-        null, // demo passwords are hashed lazily by session.ts via hashPassword
-        null,
-        "2026-10-01T09:00:00.000Z",
-      );
+    for (const [id, email, roles, scopes, lang] of DEMO_USERS) {
+      if (!exists.get(email)) {
+        ins.run(
+          id,
+          email,
+          email.split("@")[0]!,
+          JSON.stringify(roles),
+          scopeJson(scopes),
+          lang,
+          "active",
+          roles.includes("admin") ? 1 : 0,
+          null, // demo passwords are hashed lazily by session.ts via hashPassword
+          null,
+          "2026-10-01T09:00:00.000Z",
+        );
+      }
     }
   }
 

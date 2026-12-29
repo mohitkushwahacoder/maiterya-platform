@@ -1,7 +1,13 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { SiteHeader } from "@ui/site-header";
 import { SiteFooter } from "@ui/site-footer";
+import { PwaRegister } from "@ui/pwa-register";
+
+export const viewport: Viewport = {
+  // PWA install chrome colour (R5 offline evaluation) — matches the manifest
+  themeColor: "#2c6b49",
+};
 
 export const metadata: Metadata = {
   title: {
@@ -23,6 +29,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <SiteHeader />
         <main id="main">{children}</main>
         <SiteFooter />
+        <PwaRegister />
       </body>
     </html>
   );

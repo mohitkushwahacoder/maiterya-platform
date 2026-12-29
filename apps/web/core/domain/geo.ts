@@ -77,3 +77,27 @@ export function geoLabel(stateId?: string | null, districtId?: string | null): s
   if (d && s) return `${s} · ${d}`;
   return d ?? s ?? "—";
 }
+
+/** Geography a scoped user may act in, narrowed for form selects (R5 field
+ * capture): global → everywhere; a state scope → that state and its
+ * districts; a district scope → the parent state in the select with only
+ * that district choosable. Mirrors the API's inScope validation — the
+ * narrowing is UX, the server always re-validates. */
+export function allowedGeoForScopes(
+  scopes: { type: string; ref?: string }[],
+): { states: GeoState[]; districts: GeoDistrict[] } {
+  if (scopes.some((s) => s.type === "global")) {
+    return { states: GEO_STATES, districts: GEO_DISTRICTS };
+  }
+  const stateIds = new Set<string>();
+  const districtIds = new Set<string>();
+  for (const s of scopes) {
+    if (s.type === "state" && s.ref) stateIds.add(s.ref);
+    if (s.type === "district" && s.ref) districtIds.add(s.ref);
+  }
+  const states = GEO_STATES.filter(
+    (st) => stateIds.has(st.id) || [...districtIds].some((d) => stateOfDistrict(d)?.id === st.id),
+  );
+  const districts = GEO_DISTRICTS.filter((d) => stateIds.has(d.stateId) || districtIds.has(d.id));
+  return { states, districts };
+}

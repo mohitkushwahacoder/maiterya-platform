@@ -43,7 +43,8 @@ export function DemoTotpHint() {
       <p className="text-small" style={{ margin: 0 }}>
         refreshes in ~{secs}s · admin@maiterya.example / ChangeMe!Admin123 · writer@maiterya.example /
         ChangeMe!Writer123 (content editor, no MFA) · contentreview@maiterya.example /
-        ChangeMe!CReview123 (content reviewer, no MFA)
+        ChangeMe!CReview123 (content reviewer, no MFA) · meena.field@maiterya.example /
+        ChangeMe!Field123 (field worker, Jaipur district scope — offline-capable field reporting)
       </p>
     </div>
   );

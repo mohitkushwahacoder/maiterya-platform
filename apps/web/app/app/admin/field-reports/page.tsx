@@ -55,7 +55,7 @@ export default async function AdminFieldReportsPage() {
     >
       {rows.length === 0 ? (
         <div className="empty-state">
-          <p>No field reports yet. Field officers create reports through the API and they land in this queue.</p>
+          <p>No field reports yet. Field officers file reports from My field reports (works offline) and they land in this queue.</p>
         </div>
       ) : (
         <div className="table-wrap">

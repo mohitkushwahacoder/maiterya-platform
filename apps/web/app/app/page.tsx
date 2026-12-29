@@ -19,6 +19,7 @@ export default async function WorkspacePage() {
   const reviewCapable = can(user, "volunteer_application.review");
   const applications = reviewCapable ? await repos().volunteerApplications.listAll() : [];
   const pendingCount = applications.filter((a) => a.status === "submitted" || a.status === "under_review").length;
+  const canFileReports = can(user, "field_report.submit");
 
   return (
     <section className="section">
@@ -45,6 +46,9 @@ export default async function WorkspacePage() {
           <div className="card">
             <h2>My activity</h2>
             <ul className="queue-list">
+              {canFileReports ? (
+                <li><Link href="/app/field-reports" className="text-link">My field reports</Link> <span className="text-small text-muted">— file and track field activity, works offline</span></li>
+              ) : null}
               <li><Link href="/app/my-registrations" className="text-link">My registrations</Link></li>
               <li><Link href="/app/my-certificates" className="text-link">My certificates</Link></li>
               <li><Link href="/app/my-donations" className="text-link">My donations</Link></li>

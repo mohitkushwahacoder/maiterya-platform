@@ -21,6 +21,8 @@ const DEMO_USERS = new Map<string, { password: string }>([
   // R5 coordinator demo logins — scoped accounts (db/seed.ts carries the scopes)
   ["raj.coordinator@maiterya.example", { password: "ChangeMe!Coord123" }],
   ["jaipur.coordinator@maiterya.example", { password: "ChangeMe!Dist123" }],
+  // R5 field-capture demo login (PWA offline evaluation): district-scoped field worker
+  ["meena.field@maiterya.example", { password: "ChangeMe!Field123" }],
 ]);
 
 interface LoginRecord {
