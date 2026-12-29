@@ -498,11 +498,46 @@ CREATE TABLE IF NOT EXISTS institution_notes (
   at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_institution_notes_inst ON institution_notes (institution_id);
+
+CREATE TABLE IF NOT EXISTS beneficiaries (
+  id TEXT PRIMARY KEY,
+  code TEXT NOT NULL,
+  name TEXT NOT NULL,
+  gender TEXT NOT NULL,
+  age_band TEXT NOT NULL,
+  state_id TEXT NOT NULL,
+  district_id TEXT,
+  locality TEXT,
+  program_id TEXT,
+  enrolled_on TEXT NOT NULL,
+  status TEXT NOT NULL,
+  support_note TEXT,
+  consent_on_file INTEGER NOT NULL DEFAULT 0,
+  created_by TEXT NOT NULL,
+  created_by_name TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_beneficiaries_scope ON beneficiaries (state_id, district_id);
+CREATE INDEX IF NOT EXISTS idx_beneficiaries_program ON beneficiaries (program_id);
 `;
 
 /* Idempotent column/data migrations for pre-existing database files:
    run after DDL, ignore "duplicate column" errors. */
 const MIGRATIONS = [
+  // password reset tokens (FR-AUTH-004): hashed at rest, single-use, expiring
+  `CREATE TABLE IF NOT EXISTS password_resets (
+    token_hash TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    expires_at INTEGER NOT NULL,
+    used_at INTEGER,
+    created_at TEXT NOT NULL
+  )`,
+  // programme_manager demo login (docs/05 §13: the only class besides super_admin
+  // that can publish programs — needed for the workspace module workflows)
+  `INSERT INTO users (id, email, name, roles, scopes, preferred_language, status, mfa, password_hash, totp_secret, created_at, last_seen_at)
+   SELECT 'u-pm', 'pm@maiterya.example', 'programme.manager', '["programme_manager"]', '[{"type":"global"}]', 'en', 'active', 0, NULL, NULL, '2026-10-01T09:00:00.000Z', NULL
+   WHERE NOT EXISTS (SELECT 1 FROM users WHERE email = 'pm@maiterya.example')`,
   "ALTER TABLE public_projects ADD COLUMN earmarkable INTEGER NOT NULL DEFAULT 0",
   "UPDATE public_projects SET earmarkable = 1 WHERE id = 'p1'", // Green Schools earmarkable (finance setup)
   // finance_manager demo login (docs/15 §10: finance class + MFA) for pre-existing DBs

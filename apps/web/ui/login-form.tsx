@@ -107,6 +107,9 @@ export function LoginForm() {
       <button type="submit" className="btn btn-primary" disabled={pending}>
         {pending ? "Signing in…" : "Sign in"}
       </button>
+      <p className="text-small">
+        <a href="/login/forgot" className="text-link">Forgot password?</a>
+      </p>
       <p className="text-small text-muted">
         Accounts are for volunteers, donors and staff. Browsing the site never requires an account.
       </p>

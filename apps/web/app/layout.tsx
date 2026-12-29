@@ -1,7 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
-import { SiteHeader } from "@ui/site-header";
-import { SiteFooter } from "@ui/site-footer";
 import { PwaRegister } from "@ui/pwa-register";
 
 export const viewport: Viewport = {
@@ -19,6 +17,10 @@ export const metadata: Metadata = {
   metadataBase: new URL("https://maiterya.example"),
 };
 
+/* Root layout is chrome-free: the public site renders its own header/footer
+   (app/(public)/layout.tsx) and the workspace renders the admin shell
+   (app/app/layout.tsx). This keeps the two experiences structurally
+   separate (public website vs authenticated platform). */
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
@@ -26,9 +28,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <a href="#main" className="skip-link">
           Skip to main content
         </a>
-        <SiteHeader />
-        <main id="main">{children}</main>
-        <SiteFooter />
+        {children}
         <PwaRegister />
       </body>
     </html>

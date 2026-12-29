@@ -269,3 +269,67 @@ export const institutionUnlinkSchema = z.object({
 export function apiError(code: string, message: string, requestId?: string) {
   return { error: { code, message, ...(requestId ? { requestId } : {}), details: [] } };
 }
+
+/* ── Programs & campaigns management (workspace P1: modules, not mockups) ── */
+
+export const programCreateSchema = z.object({
+  title: trimmed(2, 120),
+  titleHi: trimmed(2, 120).optional().or(z.literal("")),
+  missionArea: z.enum(["climate", "child_rights"]),
+  stateName: trimmed(2, 60),
+  districtName: trimmed(2, 60).optional().or(z.literal("")),
+  summary: trimmed(10, 1000),
+  startedOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use the YYYY-MM-DD date picker format"),
+});
+export type ProgramCreateInput = z.infer<typeof programCreateSchema>;
+
+export const programUpdateSchema = programCreateSchema.partial();
+export type ProgramUpdateInput = z.infer<typeof programUpdateSchema>;
+
+export const programTransitionSchema = z.object({
+  to: z.enum(["in_review", "approved", "published", "active", "paused", "completed", "archived", "draft"]),
+  note: trimmed(0, 300).optional(),
+});
+export type ProgramTransitionInput = z.infer<typeof programTransitionSchema>;
+
+export const campaignCreateSchema = z.object({
+  title: trimmed(2, 120),
+  titleHi: trimmed(2, 120).optional().or(z.literal("")),
+  missionArea: z.enum(["climate", "child_rights"]),
+  stateName: trimmed(2, 60),
+  summary: trimmed(10, 800),
+  startsOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use the YYYY-MM-DD date picker format"),
+  endsOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().or(z.literal("")),
+  target: z.number().int().min(1).max(1_000_000),
+  unit: trimmed(1, 30),
+});
+export type CampaignCreateInput = z.infer<typeof campaignCreateSchema>;
+
+export const campaignUpdateSchema = campaignCreateSchema.partial();
+export const campaignTransitionSchema = z.object({
+  to: z.enum(["in_review", "approved", "active", "completed", "archived", "draft"]),
+  note: trimmed(0, 300).optional(),
+});
+
+/* ── Beneficiaries (privacy-by-design: bands not birthdates, minimal PII) ── */
+
+export const beneficiaryCreateSchema = z.object({
+  name: trimmed(2, 80),
+  gender: z.enum(["female", "male", "other", "undisclosed"]),
+  ageBand: z.enum(["0-5", "6-11", "12-17", "18-59", "60+"]),
+  stateId: trimmed(2, 30),
+  districtId: trimmed(2, 40).optional().or(z.literal("")),
+  locality: trimmed(2, 80).optional().or(z.literal("")),
+  programId: trimmed(2, 40).optional().or(z.literal("")),
+  supportNote: trimmed(0, 1000).optional().or(z.literal("")),
+  consentOnFile: z.boolean().default(false),
+});
+export type BeneficiaryCreateInput = z.infer<typeof beneficiaryCreateSchema>;
+
+export const beneficiaryUpdateSchema = z.object({
+  supportNote: trimmed(0, 1000).optional(),
+  status: z.enum(["enrolled", "active", "alumni", "closed"]).optional(),
+  programId: trimmed(2, 40).optional().or(z.literal("")),
+  consentOnFile: z.boolean().optional(),
+});
+export type BeneficiaryUpdateInput = z.infer<typeof beneficiaryUpdateSchema>;
