@@ -11,6 +11,8 @@ const DEMO_USERS: [string, string, string[], string, string, string][] = [
   ["u-writer", "writer@maiterya.example", ["content_editor"], "global", "en", "ChangeMe!Writer123"],
   ["u-crev", "contentreview@maiterya.example", ["content_reviewer"], "global", "en", "ChangeMe!CReview123"],
   ["u-finance", "finance@maiterya.example", ["finance_manager"], "global", "en", "ChangeMe!Finance123"],
+  // R5 institution/partnership demo account (institution records surface)
+  ["u-partner", "partnerships@maiterya.example", ["partnership_manager"], "global", "en", "ChangeMe!Partner123"],
   // R5 coordinator demo accounts: state + district scope (docs/05 §4 rule 2)
   ["u-raj-coord", "raj.coordinator@maiterya.example", ["state_coordinator"], "state:raj", "en", "ChangeMe!Coord123"],
   ["u-jaipur-coord", "jaipur.coordinator@maiterya.example", ["district_coordinator"], "district:raj-jaipur", "en", "ChangeMe!Dist123"],

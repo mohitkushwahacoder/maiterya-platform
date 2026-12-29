@@ -218,6 +218,52 @@ export const expenseRecordSchema = z.object({
   note: trimmed(0, 500).optional().or(z.literal("")),
 });
 
+/* ── Institution records (docs/06 §9 P1: type, contact, geography, links) ── */
+
+export const institutionCreateSchema = z.object({
+  name: trimmed(2, 200),
+  institutionType: z.enum(["school", "college", "ngo", "corporate", "government"]),
+  stateId: trimmed(1, 36),
+  districtId: trimmed(1, 36).optional().or(z.literal("")),
+  contactName: trimmed(2, 120),
+  contactEmail: emailSchema,
+  contactPhone: z
+    .string()
+    .trim()
+    .regex(/^[0-9+\-\s]{6,20}$/, "invalid phone")
+    .optional()
+    .or(z.literal("")),
+  note: trimmed(4, 2000).optional().or(z.literal("")), // optional first engagement note
+});
+export type InstitutionCreateInput = z.infer<typeof institutionCreateSchema>;
+
+export const institutionUpdateSchema = z.object({
+  status: z.enum(["active", "inactive", "archived"]).optional(),
+  contactName: trimmed(2, 120).optional(),
+  contactEmail: emailSchema.optional(),
+  contactPhone: z
+    .string()
+    .trim()
+    .regex(/^[0-9+\-\s]{6,20}$/, "invalid phone")
+    .optional()
+    .or(z.literal("")),
+  reason: trimmed(3, 500),
+});
+
+export const institutionNoteSchema = z.object({
+  note: trimmed(4, 2000),
+});
+
+export const institutionLinkSchema = z.object({
+  projectId: z.string().trim().min(1).max(64),
+  linkageNote: trimmed(0, 500).optional().or(z.literal("")),
+});
+
+export const institutionUnlinkSchema = z.object({
+  projectId: z.string().trim().min(1).max(64),
+  reason: trimmed(3, 500),
+});
+
 /* ── API error envelope (docs/12 §3) ── */
 
 export function apiError(code: string, message: string, requestId?: string) {

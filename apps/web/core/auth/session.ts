@@ -16,6 +16,8 @@ const DEMO_USERS = new Map<string, { password: string }>([
   ["writer@maiterya.example", { password: "ChangeMe!Writer123" }],
   ["contentreview@maiterya.example", { password: "ChangeMe!CReview123" }],
   ["finance@maiterya.example", { password: "ChangeMe!Finance123" }],
+  // R5 institution records demo login (partnership manager class)
+  ["partnerships@maiterya.example", { password: "ChangeMe!Partner123" }],
   // R5 coordinator demo logins — scoped accounts (db/seed.ts carries the scopes)
   ["raj.coordinator@maiterya.example", { password: "ChangeMe!Coord123" }],
   ["jaipur.coordinator@maiterya.example", { password: "ChangeMe!Dist123" }],

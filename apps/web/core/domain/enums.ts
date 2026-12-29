@@ -91,6 +91,21 @@ export const CAMPAIGN_TRANSITIONS: Record<CampaignStatus, CampaignStatus[]> = {
   archived: [],
 };
 
+/* ── Institutions & partnerships (docs/06 §9 P1, docs/11 §institutions) ── */
+
+export const InstitutionType = z.enum(["school", "college", "ngo", "corporate", "government"]);
+export type InstitutionType = z.infer<typeof InstitutionType>;
+
+export const InstitutionStatus = z.enum(["active", "inactive", "archived"]);
+export type InstitutionStatus = z.infer<typeof InstitutionStatus>;
+
+/** Institution lifecycle: partners pause and return; archived is terminal (history preserved). */
+export const INSTITUTION_TRANSITIONS: Record<InstitutionStatus, InstitutionStatus[]> = {
+  active: ["inactive", "archived"],
+  inactive: ["active", "archived"],
+  archived: [],
+};
+
 export function canTransition(
   machine: Record<string, string[]>,
   from: string,

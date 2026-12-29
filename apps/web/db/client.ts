@@ -454,6 +454,50 @@ CREATE TABLE IF NOT EXISTS media_objects (
   size INTEGER NOT NULL,
   created_at TEXT NOT NULL
 );
+
+-- institutions & partnerships (docs/06 §9 P1, docs/11 §institutions):
+-- partner registry with geography, programme linkages and an engagement
+-- log. CSR-facing utilisation reports are generated from the SAME finance
+-- aggregates (docs/15 §7) — never a separate spreadsheet path.
+CREATE TABLE IF NOT EXISTS institutions (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  institution_type TEXT NOT NULL,     -- school | college | ngo | corporate | government
+  state_id TEXT NOT NULL,
+  district_id TEXT,
+  contact_name TEXT NOT NULL,
+  contact_email TEXT NOT NULL,
+  contact_phone TEXT,
+  status TEXT NOT NULL,               -- active | inactive | archived
+  created_by TEXT NOT NULL,
+  created_by_name TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_institutions_type ON institutions (institution_type);
+CREATE INDEX IF NOT EXISTS idx_institutions_status ON institutions (status);
+
+CREATE TABLE IF NOT EXISTS institution_links (
+  id TEXT PRIMARY KEY,
+  institution_id TEXT NOT NULL,
+  project_id TEXT NOT NULL,
+  linkage_note TEXT,
+  linked_by TEXT NOT NULL,
+  linked_by_name TEXT NOT NULL,
+  linked_at TEXT NOT NULL,
+  UNIQUE (institution_id, project_id)
+);
+CREATE INDEX IF NOT EXISTS idx_institution_links_inst ON institution_links (institution_id);
+
+CREATE TABLE IF NOT EXISTS institution_notes (
+  id TEXT PRIMARY KEY,
+  institution_id TEXT NOT NULL,
+  note TEXT NOT NULL,
+  author_id TEXT NOT NULL,
+  author_name TEXT NOT NULL,
+  at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_institution_notes_inst ON institution_notes (institution_id);
 `;
 
 /* Idempotent column/data migrations for pre-existing database files:
@@ -516,6 +560,37 @@ const MIGRATIONS = [
    SELECT 'ec-demo-2', 'ECD-2026-100387', 'plastic', 'Single-use plastic litter along the Yamuna jogging track; burnt patch near the steps.',
      'del', 'del-east', 'ITO', '2026-12-17', NULL, 'submitted', '2026-12-18T06:00:00.000Z'
    WHERE NOT EXISTS (SELECT 1 FROM environmental_concerns WHERE id = 'ec-demo-2')`,
+  // partnership_manager demo login (docs/06 §9: institution records are the
+  // partnership manager's surface; enquiries already route to this class)
+  `INSERT INTO users (id, email, name, roles, scopes, preferred_language, status, mfa, password_hash, totp_secret, created_at, last_seen_at)
+   SELECT 'u-partner', 'partnerships@maiterya.example', 'partnerships', '["partnership_manager"]', '[{"type":"global"}]', 'en', 'active', 0, NULL, NULL, '2026-10-01T09:00:00.000Z', NULL
+   WHERE NOT EXISTS (SELECT 1 FROM users WHERE email = 'partnerships@maiterya.example')`,
+  // demo institution records across types + geography, with programme links
+  // and engagement notes so the console has observable history on first boot
+  `INSERT INTO institutions (id, name, institution_type, state_id, district_id, contact_name, contact_email, contact_phone, status, created_by, created_by_name, created_at, updated_at)
+   SELECT 'inst-1', 'Maharishi Vidya Mandir School', 'school', 'raj', 'raj-jaipur', 'Kavita Singh', 'kavita.singh@mvmjaipur.example', '0141 234 5678', 'active', 'u-partner', 'Partnership Manager', '2026-08-02T05:00:00.000Z', '2026-08-02T05:00:00.000Z'
+   WHERE NOT EXISTS (SELECT 1 FROM institutions WHERE id = 'inst-1')`,
+  `INSERT INTO institutions (id, name, institution_type, state_id, district_id, contact_name, contact_email, contact_phone, status, created_by, created_by_name, created_at, updated_at)
+   SELECT 'inst-2', 'GreenEarth CSR Foundation', 'corporate', 'kar', 'kar-bengaluru', 'Ravi Deshpande', 'ravi@greenearthcsr.example', '080 4567 8900', 'active', 'u-partner', 'Partnership Manager', '2026-09-14T05:00:00.000Z', '2026-09-14T05:00:00.000Z'
+   WHERE NOT EXISTS (SELECT 1 FROM institutions WHERE id = 'inst-2')`,
+  `INSERT INTO institutions (id, name, institution_type, state_id, district_id, contact_name, contact_email, contact_phone, status, created_by, created_by_name, created_at, updated_at)
+   SELECT 'inst-3', 'Ajmer District Education Office', 'government', 'raj', 'raj-ajmer', 'Mohan Lal Meena', 'deo.ajmer@rajshiksha.example', NULL, 'active', 'u-partner', 'Partnership Manager', '2026-10-08T05:00:00.000Z', '2026-10-08T05:00:00.000Z'
+   WHERE NOT EXISTS (SELECT 1 FROM institutions WHERE id = 'inst-3')`,
+  `INSERT INTO institution_links (id, institution_id, project_id, linkage_note, linked_by, linked_by_name, linked_at)
+   SELECT 'il-1', 'inst-1', 'p1', 'Host school for the Green Schools programme; eco-club maintains saplings.', 'u-partner', 'Partnership Manager', '2026-08-02T05:00:00.000Z'
+   WHERE NOT EXISTS (SELECT 1 FROM institution_links WHERE id = 'il-1')`,
+  `INSERT INTO institution_links (id, institution_id, project_id, linkage_note, linked_by, linked_by_name, linked_at)
+   SELECT 'il-2', 'inst-2', 'p2', 'CSR funding partner for the Yamuna clean-up drives (utilisation reporting).', 'u-partner', 'Partnership Manager', '2026-09-14T05:00:00.000Z'
+   WHERE NOT EXISTS (SELECT 1 FROM institution_links WHERE id = 'il-2')`,
+  `INSERT INTO institution_links (id, institution_id, project_id, linkage_note, linked_by, linked_by_name, linked_at)
+   SELECT 'il-3', 'inst-3', 'p3', 'Facilitates teacher workshops and venue for RTE awareness sessions.', 'u-partner', 'Partnership Manager', '2026-10-08T05:00:00.000Z'
+   WHERE NOT EXISTS (SELECT 1 FROM institution_links WHERE id = 'il-3')`,
+  `INSERT INTO institution_notes (id, institution_id, note, author_id, author_name, at)
+   SELECT 'in-1', 'inst-1', 'Head of school confirmed eco-club participation for the 2027 plantation cycle; consent process for photography agreed with parents.', 'u-partner', 'Partnership Manager', '2026-11-20T05:00:00.000Z'
+   WHERE NOT EXISTS (SELECT 1 FROM institution_notes WHERE id = 'in-1')`,
+  `INSERT INTO institution_notes (id, institution_id, note, author_id, author_name, at)
+   SELECT 'in-2', 'inst-2', 'Quarterly utilisation report sent; CSR committee asked for survival-rate evidence — shared the verified impact dashboard period aggregate.', 'u-partner', 'Partnership Manager', '2026-12-05T05:00:00.000Z'
+   WHERE NOT EXISTS (SELECT 1 FROM institution_notes WHERE id = 'in-2')`,
 ];
 
 export function db(): Database.Database {

@@ -41,6 +41,8 @@ export function AdminLayout({
     ...(canVolunteer ? [{ href: "/app/admin/impact", label: "Impact", key: "impact" }] : []),
     ...(user.roles.some((r) => ["admin", "super_admin", "partnership_manager"].includes(r))
       ? [{ href: "/app/admin/enquiries", label: "Enquiries", key: "enquiries" }] : []),
+    ...(can(user, "institution.manage")
+      ? [{ href: "/app/admin/institutions", label: "Institutions", key: "institutions" }] : []),
     ...(can(user, "donations.manage") || user.roles.some((r) => ["admin", "super_admin"].includes(r))
       ? [{ href: "/app/admin/finance", label: "Finance", key: "finance" }] : []),
     ...(user.roles.some((r) => ["admin", "super_admin"].includes(r))
@@ -90,6 +92,8 @@ export function consoleRoles(user: AuthUser): boolean {
       // R5: coordinators run the geography-scoped queues (volunteers/concerns/
       // field reports) — every page still authorises itself by capability.
       "district_coordinator", "state_coordinator",
+      // R5: institution records + enquiry queues (docs/06 §9)
+      "partnership_manager",
       // audit trail access (nav offers it to these classes)
       "safeguarding_officer", "finance_manager",
     ].includes(r),
