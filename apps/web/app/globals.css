@@ -817,6 +817,19 @@ form .btn {
 .nav-drawer a:hover {
   background: var(--color-earth-light);
 }
+.drawer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.6rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--color-line);
+}
+.drawer-actions .btn-sm {
+  flex: 1;
+  text-align: center;
+}
 
 /* ─────────────── footer ─────────────── */
 .site-footer {
@@ -1164,8 +1177,9 @@ table.data-table {
     align-items: center;
   }
 }
+/* login must stay reachable at every width (a11y/UX fix): the lang switch
+   drops into the drawer below 1500px, but sign-in keeps its header slot */
 @media (max-width: 1500px) {
-  .nav-login,
   .lang-switch {
     display: none;
   }

@@ -67,6 +67,27 @@ export function SiteHeader() {
               </Link>
             ))}
           </nav>
+          {/* a11y fix: the header Login link / lang switch / CTAs disappear on
+              narrow viewports, so the drawer must keep every one of them
+              reachable — otherwise sign-in has no visible entry point. */}
+          <div className="container drawer-actions">
+            <Link href="/login" className="nav-login" onClick={() => setOpen(false)}>
+              Login
+            </Link>
+            <Link href="/hi" className="lang-switch" hrefLang="hi" onClick={() => setOpen(false)}>
+              हिंदी
+            </Link>
+            <Link
+              href="/get-involved/volunteer"
+              className="btn btn-secondary btn-sm"
+              onClick={() => setOpen(false)}
+            >
+              Volunteer
+            </Link>
+            <Link href="/donate" className="btn btn-primary btn-sm" onClick={() => setOpen(false)}>
+              Donate
+            </Link>
+          </div>
         </div>
       ) : null}
     </header>

@@ -30,6 +30,7 @@ export function SiteFooter() {
             <Link href="/partners">Partner with us</Link>
             <Link href="/donate">Donate</Link>
             <Link href="/child-rights/get-help">Get help: 112 · 1098</Link>
+            <Link href="/login">Sign in</Link>
           </nav>
           <nav aria-label="Footer — policies">
             <h2>Policies</h2>
